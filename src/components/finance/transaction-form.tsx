@@ -99,8 +99,10 @@ export function TransactionForm({
     const selectedCategory = categories.find((category) => category.id === categoryId);
     setValue('type', nextType, { shouldDirty: true, shouldValidate: true });
     if (
-      selectedCategory &&
-      (selectedCategory.type !== nextType || selectedCategory.archivedAt !== null)
+      categoryId &&
+      (!selectedCategory ||
+        selectedCategory.type !== nextType ||
+        selectedCategory.archivedAt !== null)
     ) {
       setValue('categoryId', '', { shouldDirty: true });
       setError('categoryId', { message: CATEGORY_TYPE_MISMATCH_MESSAGE, type: 'validate' });

@@ -89,6 +89,33 @@ describe('TransactionForm', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it('clears an archived edit category that is absent from the active list after changing type', async () => {
+    const onSubmit = createSubmitHandler();
+    const activeCategories = categories.filter((category) => category.archivedAt === null);
+    const renderer = await renderForm({
+      categories: activeCategories,
+      initialValues: {
+        accountId: 'account-1',
+        amount: '10000',
+        categoryId: 'archived',
+        type: 'expense',
+      },
+      onSubmit,
+    });
+
+    await act(async () => {
+      findByAccessibilityLabel(renderer, 'Chọn loại Thu').props.onPress();
+    });
+
+    expect(hasText(renderer, 'Choose a category that matches the transaction type.')).toBe(true);
+
+    await act(async () => {
+      findByAccessibilityLabel(renderer, 'Lưu giao dịch').props.onPress();
+    });
+
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   it('parses the entered date and trims the note before saving', async () => {
     const onSubmit = createAsyncSubmitHandler().mockResolvedValue(undefined);
     const renderer = await renderForm({
