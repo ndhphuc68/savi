@@ -25,6 +25,26 @@ In the output, you'll find options to open the app in a
 
 You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
 
+## Tech stack
+
+This app is a local-first personal finance tracker built on top of the Expo template, with:
+
+- **[NativeWind](https://www.nativewind.dev/)** — Tailwind CSS utility classes for React Native styling.
+- **[React Native Reusables](https://reactnativereusables.com/)** — accessible, unstyled-by-default UI primitives (button, card, input, text, etc.) composed with NativeWind.
+- **[Drizzle ORM](https://orm.drizzle.team/) + [expo-sqlite](https://docs.expo.dev/versions/latest/sdk/sqlite/)** — typed local SQLite storage for accounts, categories, and transactions, with the schema pre-shaped for a future sync-by-code feature.
+- **[React Hook Form](https://react-hook-form.com/) + [Zod](https://zod.dev/)** — form state and schema validation on the Accounts and Transactions screens.
+- **[Zustand](https://zustand.docs.pmnd.rs/)** — lightweight state management, used for the app-lock store.
+- **[expo-local-authentication](https://docs.expo.dev/versions/latest/sdk/local-authentication/) + [expo-secure-store](https://docs.expo.dev/versions/latest/sdk/securestore/)** — biometric app lock, with the lock preference persisted in secure storage.
+- **[React Native Skia](https://shopify.github.io/react-native-skia/) + [Victory Native](https://commerce.nearform.com/open-source/victory-native/)** — the pie chart on the Reports screen.
+
+## Tabs
+
+- **Home** — the default Expo starter screen.
+- **Explore** — the default Expo starter screen.
+- **Accounts** — list existing accounts and add new ones (name + starting balance); backed by SQLite via Drizzle.
+- **Transactions** — pick an account and one of the seeded default categories, enter an amount and optional note, and record a transaction.
+- **Reports** — a pie chart (Skia/Victory Native) of spending totals per category, computed from recorded transactions.
+
 ## Get a fresh project
 
 When you're ready, run:
