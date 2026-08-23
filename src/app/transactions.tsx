@@ -1,10 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { Controller, useForm } from 'react-hook-form';
-import { FlatList, ScrollView } from 'react-native';
+import { FlatList, Platform, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { z } from 'zod';
 
+import { WebDbUnsupportedNotice } from '@/components/web-db-unsupported-notice';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -22,7 +23,7 @@ import { transactionFormSchema } from '@/lib/validation/transaction-schema';
 type TransactionFormInput = z.input<typeof transactionFormSchema>;
 type TransactionFormOutput = z.output<typeof transactionFormSchema>;
 
-export default function TransactionsScreen() {
+function TransactionsScreenNative() {
   const { data: accountRows } = useLiveQuery(db.select().from(accounts));
   const { data: categoryRows } = useLiveQuery(db.select().from(categories));
   const { data: transactionRows } = useLiveQuery(db.select().from(transactions));
@@ -110,3 +111,8 @@ export default function TransactionsScreen() {
     </SafeAreaView>
   );
 }
+
+// See src/app/accounts.tsx and src/db/client.ts for why web can't use the
+// database, and why this is a fixed component choice rather than a
+// conditional branch inside one component's body.
+export default Platform.OS === 'web' ? WebDbUnsupportedNotice : TransactionsScreenNative;

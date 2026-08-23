@@ -1,12 +1,14 @@
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
+import { Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PolarChart, Pie } from 'victory-native';
 
+import { WebDbUnsupportedNotice } from '@/components/web-db-unsupported-notice';
 import { Text } from '@/components/ui/text';
 import { db } from '@/db/client';
 import { categories, transactions } from '@/db/schema';
 
-export default function ReportsScreen() {
+function ReportsScreenNative() {
   const { data: categoryRows } = useLiveQuery(db.select().from(categories));
   const { data: transactionRows } = useLiveQuery(db.select().from(transactions));
 
@@ -44,3 +46,8 @@ export default function ReportsScreen() {
     </SafeAreaView>
   );
 }
+
+// See src/app/accounts.tsx and src/db/client.ts for why web can't use the
+// database, and why this is a fixed component choice rather than a
+// conditional branch inside one component's body.
+export default Platform.OS === 'web' ? WebDbUnsupportedNotice : ReportsScreenNative;

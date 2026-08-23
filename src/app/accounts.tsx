@@ -1,10 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { Controller, useForm } from 'react-hook-form';
-import { FlatList } from 'react-native';
+import { FlatList, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { z } from 'zod';
 
+import { WebDbUnsupportedNotice } from '@/components/web-db-unsupported-notice';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -23,7 +24,7 @@ import { accountFormSchema } from '@/lib/validation/account-schema';
 type AccountFormInput = z.input<typeof accountFormSchema>;
 type AccountFormOutput = z.output<typeof accountFormSchema>;
 
-export default function AccountsScreen() {
+function AccountsScreenNative() {
   const { data } = useLiveQuery(db.select().from(accounts));
   const { control, handleSubmit, reset, formState } = useForm<
     AccountFormInput,
@@ -82,3 +83,9 @@ export default function AccountsScreen() {
     </SafeAreaView>
   );
 }
+
+// Platform.OS never changes during the app's lifetime, so picking one fixed
+// component here (rather than branching inside a single component's body,
+// before its hooks run) keeps each exported component's hook calls
+// unconditional. See src/db/client.ts for why web can't use the database.
+export default Platform.OS === 'web' ? WebDbUnsupportedNotice : AccountsScreenNative;

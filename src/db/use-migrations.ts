@@ -1,9 +1,12 @@
 import { useEffect } from 'react';
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
+import { Platform } from 'react-native';
 
 import { db } from './client';
 import { categories } from './schema';
 import migrations from '../../drizzle/migrations';
+
+type MigrationState = { success: boolean; error?: Error };
 
 const DEFAULT_CATEGORIES = [
   { name: 'Salary', icon: 'banknote', type: 'income' as const },
@@ -17,7 +20,7 @@ const DEFAULT_CATEGORIES = [
 // a `journal` field (that moved into per-migration folders), but the installed
 // drizzle-orm@rc `useMigrations` type still declares it as required. The runtime
 // implementation only reads `migrations`, so this cast is safe.
-export function useDbMigrations() {
+function useDbMigrationsNative(): MigrationState {
   const migrationResult = useMigrations(
     db,
     migrations as unknown as Parameters<typeof useMigrations>[1]
@@ -35,3 +38,17 @@ export function useDbMigrations() {
 
   return migrationResult;
 }
+
+// See src/db/client.ts: expo-sqlite's web backend is not usable in this
+// project's dev environment, so we never touch `db` on web at all — treat
+// migrations as trivially successful so `_layout.tsx` proceeds straight to
+// rendering tabs. Accounts/Transactions/Reports each guard themselves with
+// `WebDbUnsupportedNotice` instead of relying on this flag.
+function useDbMigrationsWeb(): MigrationState {
+  return { success: true, error: undefined };
+}
+
+// Platform.OS never changes during the app's lifetime, so picking one fixed
+// implementation here (rather than branching inside a single hook body) keeps
+// this a normal, unconditional hook call from the caller's perspective.
+export const useDbMigrations = Platform.OS === 'web' ? useDbMigrationsWeb : useDbMigrationsNative;
