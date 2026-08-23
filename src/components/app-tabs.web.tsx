@@ -30,6 +30,9 @@ export default function AppTabs() {
           <TabTrigger name="accounts" href="/accounts" asChild>
             <TabButton>Accounts</TabButton>
           </TabTrigger>
+          <TabTrigger name="transactions" href="/transactions" asChild>
+            <TabButton>Transactions</TabButton>
+          </TabTrigger>
         </CustomTabList>
       </TabList>
     </Tabs>

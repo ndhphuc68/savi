@@ -1,0 +1,112 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
+import { Controller, useForm } from 'react-hook-form';
+import { FlatList, ScrollView } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import type { z } from 'zod';
+
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Text } from '@/components/ui/text';
+import { db } from '@/db/client';
+import { accounts, categories, transactions } from '@/db/schema';
+import { transactionFormSchema } from '@/lib/validation/transaction-schema';
+
+// Same zod v4 input/output split as `src/app/accounts.tsx` (see Task 6 report):
+// `z.coerce.number()` makes the *input* type of `amount` `unknown` while the
+// *output* (parsed) type is `number`. Typing `useForm` with the single
+// `TransactionFormValues` (output-only) type produces a TS2322/TS2769
+// mismatch against `zodResolver`'s inferred `Resolver` type, so we type
+// `useForm` with zod's input/output helpers instead.
+type TransactionFormInput = z.input<typeof transactionFormSchema>;
+type TransactionFormOutput = z.output<typeof transactionFormSchema>;
+
+export default function TransactionsScreen() {
+  const { data: accountRows } = useLiveQuery(db.select().from(accounts));
+  const { data: categoryRows } = useLiveQuery(db.select().from(categories));
+  const { data: transactionRows } = useLiveQuery(db.select().from(transactions));
+
+  const { control, handleSubmit, reset, watch, setValue, formState } = useForm<
+    TransactionFormInput,
+    unknown,
+    TransactionFormOutput
+  >({
+    resolver: zodResolver(transactionFormSchema),
+    defaultValues: { accountId: '', categoryId: '', amount: 0, note: '' },
+  });
+
+  const selectedAccountId = watch('accountId');
+  const selectedCategoryId = watch('categoryId');
+
+  const onSubmit = handleSubmit(async (values) => {
+    await db.insert(transactions).values({ ...values, date: new Date() });
+    reset();
+  });
+
+  return (
+    <SafeAreaView className="flex-1 gap-4 p-4">
+      <FlatList
+        data={transactionRows}
+        keyExtractor={(item) => item.id}
+        ListEmptyComponent={<Text className="text-muted-foreground">No transactions yet</Text>}
+        renderItem={({ item }) => (
+          <Card className="mb-2 p-3">
+            <Text className="font-medium">{item.amount}</Text>
+            {item.note ? <Text className="text-muted-foreground">{item.note}</Text> : null}
+          </Card>
+        )}
+      />
+
+      <Text className="font-medium">Account</Text>
+      <ScrollView horizontal contentContainerClassName="gap-2">
+        {accountRows.map((account) => (
+          <Button
+            key={account.id}
+            variant={selectedAccountId === account.id ? 'default' : 'outline'}
+            onPress={() => setValue('accountId', account.id)}>
+            <Text>{account.name}</Text>
+          </Button>
+        ))}
+      </ScrollView>
+
+      <Text className="font-medium">Category</Text>
+      <ScrollView horizontal contentContainerClassName="gap-2">
+        {categoryRows.map((category) => (
+          <Button
+            key={category.id}
+            variant={selectedCategoryId === category.id ? 'default' : 'outline'}
+            onPress={() => setValue('categoryId', category.id)}>
+            <Text>{category.name}</Text>
+          </Button>
+        ))}
+      </ScrollView>
+
+      <Controller
+        control={control}
+        name="amount"
+        render={({ field }) => (
+          <Input
+            placeholder="Amount"
+            keyboardType="numeric"
+            value={String(field.value)}
+            onChangeText={field.onChange}
+          />
+        )}
+      />
+      <Controller
+        control={control}
+        name="note"
+        render={({ field }) => (
+          <Input placeholder="Note (optional)" value={field.value} onChangeText={field.onChange} />
+        )}
+      />
+      {formState.errors.accountId || formState.errors.categoryId ? (
+        <Text className="text-destructive">Pick an account and a category above</Text>
+      ) : null}
+      <Button onPress={onSubmit}>
+        <Text>Add transaction</Text>
+      </Button>
+    </SafeAreaView>
+  );
+}
