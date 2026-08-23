@@ -7,10 +7,14 @@ export const accountFormSchema = z.object({
   // large input ("1e21") instead of silently coercing them.
   balance: z.coerce
     .number()
+    .nonnegative('Balance cannot be negative')
     .int('Balance must be a whole number')
     .max(Number.MAX_SAFE_INTEGER, 'Balance is too large')
+    .finite('Balance must be finite')
     .default(0),
   currency: z.string().min(1).default('VND'),
 });
 
-export type AccountFormValues = z.infer<typeof accountFormSchema>;
+export type AccountFormInput = z.input<typeof accountFormSchema>;
+export type AccountFormOutput = z.output<typeof accountFormSchema>;
+export type AccountFormValues = AccountFormOutput;

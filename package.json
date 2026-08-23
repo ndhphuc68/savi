@@ -46,12 +46,14 @@
     "zustand": "^5.0.15"
   },
   "devDependencies": {
+    "@types/jest": "^30.0.0",
     "@types/react": "~19.2.2",
     "babel-plugin-inline-import": "^3.0.0",
     "babel-preset-expo": "^57.0.7",
     "drizzle-kit": "^1.0.0-rc.4",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~57.0.1",
+    "jest-expo": "~57.0.4",
     "prettier-plugin-tailwindcss": "^0.5.14",
     "tailwindcss": "^3.4.19",
     "typescript": "~6.0.3"
@@ -62,7 +64,9 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "test": "jest --runInBand",
+    "test:watch": "jest"
   },
   "private": true
 }
