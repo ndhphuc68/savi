@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import {
   getMonthSummary,
   getPrimaryAccount,
+  listTransactionCategories,
   listTransactions,
 } from '@/lib/queries/finance-queries';
 
@@ -357,5 +358,34 @@ describe('finance queries', () => {
         categoryId: incomeCategoryId,
       })
     ).resolves.toEqual([]);
+  });
+
+  it('lists active categories alphabetically for the transaction filter', async () => {
+    seedCategory(fixture.database, {
+      id: 'category-transport',
+      name: 'Transport',
+      icon: 'car',
+      type: 'expense',
+    });
+    seedCategory(fixture.database, {
+      id: 'category-food',
+      name: 'Food',
+      icon: 'utensils',
+      type: 'expense',
+    });
+    seedCategory(fixture.database, {
+      id: 'category-archived',
+      name: 'Archived',
+      icon: 'archive',
+      type: 'expense',
+    });
+    fixture.database
+      .prepare('UPDATE categories SET archived_at = ? WHERE id = ?')
+      .run(calendarDate(2026, 8, 1).getTime(), 'category-archived');
+
+    await expect(listTransactionCategories()).resolves.toEqual([
+      { id: 'category-food', name: 'Food', icon: 'utensils', type: 'expense' },
+      { id: 'category-transport', name: 'Transport', icon: 'car', type: 'expense' },
+    ]);
   });
 });

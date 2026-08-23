@@ -1,135 +1,262 @@
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
-import { Controller, useForm } from 'react-hook-form';
-import { FlatList, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Platform,
+  SectionList,
+  type SectionListRenderItemInfo,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import type { z } from 'zod';
 
+import { FilterSheet, type TransactionFilters } from '@/components/finance/filter-sheet';
+import { MonthPicker } from '@/components/finance/month-picker';
+import { TransactionRow } from '@/components/finance/transaction-row';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { WebDbUnsupportedNotice } from '@/components/web-db-unsupported-notice';
 import { db } from '@/db/client';
 import { accounts, categories, transactions } from '@/db/schema';
-import { transactionFormSchema } from '@/lib/validation/transaction-schema';
+import { deleteTransaction } from '@/domain/transaction-service';
+import {
+  getPrimaryAccount,
+  listTransactionCategories,
+  listTransactions,
+  type TransactionListItem,
+} from '@/lib/queries/finance-queries';
 
-// Same zod v4 input/output split as `src/app/accounts.tsx` (see Task 6 report):
-// `z.coerce.number()` makes the *input* type of `amount` `unknown` while the
-// *output* (parsed) type is `number`. Typing `useForm` with the single
-// `TransactionFormValues` (output-only) type produces a TS2322/TS2769
-// mismatch against `zodResolver`'s inferred `Resolver` type, so we type
-// `useForm` with zod's input/output helpers instead.
-type TransactionFormInput = z.input<typeof transactionFormSchema>;
-type TransactionFormOutput = z.output<typeof transactionFormSchema>;
+type TransactionSection = {
+  title: string;
+  data: TransactionListItem[];
+};
+
+const dayFormatter = new Intl.DateTimeFormat('vi-VN', {
+  day: 'numeric',
+  month: 'long',
+  weekday: 'long',
+});
+
+// Expo Router's generated type file is currently absent, so it does not know
+// about this existing root-stack screen even though the runtime route exists.
+const transactionFormRoute = '/transaction-form' as never;
+
+function getDateKey(date: Date) {
+  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+}
+
+export function groupTransactionsByDate(rows: readonly TransactionListItem[]): TransactionSection[] {
+  const sections: TransactionSection[] = [];
+  let currentDateKey: string | undefined;
+
+  for (const row of rows) {
+    const dateKey = getDateKey(row.date);
+    if (dateKey !== currentDateKey) {
+      sections.push({ data: [], title: dayFormatter.format(row.date) });
+      currentDateKey = dateKey;
+    }
+    sections[sections.length - 1].data.push(row);
+  }
+
+  return sections;
+}
 
 function TransactionsScreenNative() {
-  const { data: accountRows } = useLiveQuery(db.select().from(accounts));
-  const { data: categoryRows } = useLiveQuery(db.select().from(categories));
-  const { data: transactionRows } = useLiveQuery(db.select().from(transactions));
+  const router = useRouter();
+  const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+  const [filters, setFilters] = useState<TransactionFilters>({});
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [deleteError, setDeleteError] = useState(false);
+  const [refreshVersion, setRefreshVersion] = useState(0);
+  const [categoryOptions, setCategoryOptions] = useState<Awaited<ReturnType<typeof listTransactionCategories>>>([]);
+  const [transactionRows, setTransactionRows] = useState<TransactionListItem[]>([]);
 
-  const { control, handleSubmit, reset, setError, watch, setValue, formState } = useForm<
-    TransactionFormInput,
-    unknown,
-    TransactionFormOutput
-  >({
-    resolver: zodResolver(transactionFormSchema),
-    defaultValues: { accountId: '', categoryId: '', amount: '', note: '' },
-  });
+  // These small live queries are invalidation signals only. All displayed data
+  // comes from the finance query layer, while service writes elsewhere cause a
+  // new signal and therefore a fresh, joined list query here.
+  const { error: accountWatchError, updatedAt: accountsUpdatedAt } = useLiveQuery(
+    db.select({ id: accounts.id }).from(accounts)
+  );
+  const { error: categoryWatchError, updatedAt: categoriesUpdatedAt } = useLiveQuery(
+    db.select({ id: categories.id }).from(categories)
+  );
+  const { error: transactionWatchError, updatedAt: transactionsUpdatedAt } = useLiveQuery(
+    db.select({ id: transactions.id }).from(transactions)
+  );
 
-  const selectedAccountId = watch('accountId');
-  const selectedCategoryId = watch('categoryId');
+  useEffect(() => {
+    let isCurrent = true;
 
-  const onSubmit = handleSubmit(async (values) => {
+    const load = async () => {
+      setIsLoading(true);
+      setLoadError(false);
+      try {
+        const account = await getPrimaryAccount();
+        const nextCategoryOptions = await listTransactionCategories();
+        const nextTransactionRows = account
+          ? await listTransactions({ accountId: account.id, month, ...filters })
+          : [];
+
+        if (isCurrent) {
+          setCategoryOptions(nextCategoryOptions);
+          setTransactionRows(nextTransactionRows);
+        }
+      } catch {
+        if (isCurrent) setLoadError(true);
+      } finally {
+        if (isCurrent) setIsLoading(false);
+      }
+    };
+
+    void load();
+    return () => {
+      isCurrent = false;
+    };
+  }, [accountsUpdatedAt, categoriesUpdatedAt, filters, month, refreshVersion, transactionsUpdatedAt]);
+
+  const sections = useMemo(() => groupTransactionsByDate(transactionRows), [transactionRows]);
+
+  const openTransaction = useCallback(
+    (id: string) => {
+      router.push({ pathname: transactionFormRoute, params: { id } } as never);
+    },
+    [router]
+  );
+
+  const openNewTransaction = useCallback(() => {
+    router.push(transactionFormRoute);
+  }, [router]);
+
+  const removeTransaction = useCallback(async (id: string) => {
+    setDeleteError(false);
     try {
-      await db.insert(transactions).values({ ...values, date: new Date() });
-      reset();
-    } catch (err) {
-      setError('root', {
-        message:
-          err instanceof Error ? err.message : 'Failed to save transaction. Please try again.',
-      });
+      await deleteTransaction(id);
+      setRefreshVersion((version) => version + 1);
+    } catch {
+      setDeleteError(true);
     }
-  });
+  }, []);
+
+  const confirmDelete = useCallback(
+    (id: string) => {
+      Alert.alert('Xóa giao dịch?', 'Bạn có chắc muốn xóa giao dịch này không?', [
+        { style: 'cancel', text: 'Hủy' },
+        {
+          onPress: () => {
+            void removeTransaction(id);
+          },
+          style: 'destructive',
+          text: 'Xóa',
+        },
+      ]);
+    },
+    [removeTransaction]
+  );
+
+  const renderItem = useCallback(
+    ({ item }: SectionListRenderItemInfo<TransactionListItem, TransactionSection>) => (
+      <TransactionRow
+        accountName={item.accountName}
+        categoryIcon={item.categoryIcon}
+        categoryName={item.categoryName}
+        date={item.date}
+        displayNote={item.displayNote}
+        id={item.id}
+        onDelete={confirmDelete}
+        onPress={openTransaction}
+        signedAmount={item.signedAmount}
+        type={item.type}
+      />
+    ),
+    [confirmDelete, openTransaction]
+  );
+
+  if (accountWatchError || categoryWatchError || transactionWatchError || loadError) {
+    return (
+      <SafeAreaView className="flex-1 items-center justify-center gap-2 p-4">
+        <Text className="text-center text-lg font-semibold">Không thể tải giao dịch</Text>
+        <Text className="text-center text-muted-foreground">Vui lòng thử lại sau.</Text>
+      </SafeAreaView>
+    );
+  }
+
+  if (isLoading || !accountsUpdatedAt || !categoriesUpdatedAt || !transactionsUpdatedAt) {
+    return (
+      <SafeAreaView className="flex-1 items-center justify-center gap-3 p-4">
+        <ActivityIndicator />
+        <Text className="text-muted-foreground">Đang tải giao dịch…</Text>
+      </SafeAreaView>
+    );
+  }
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1"
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <SafeAreaView className="flex-1 gap-4 p-4">
-        <FlatList
-          data={transactionRows}
-          keyExtractor={(item) => item.id}
-          ListEmptyComponent={<Text className="text-muted-foreground">No transactions yet</Text>}
-          renderItem={({ item }) => (
-            <Card className="mb-2 p-3">
-              <Text className="font-medium">{item.amount}</Text>
-              {item.note ? <Text className="text-muted-foreground">{item.note}</Text> : null}
-            </Card>
-          )}
-        />
-
-        <Text className="font-medium">Account</Text>
-        <ScrollView horizontal contentContainerClassName="gap-2">
-          {accountRows.map((account) => (
-            <Button
-              key={account.id}
-              variant={selectedAccountId === account.id ? 'default' : 'outline'}
-              onPress={() => setValue('accountId', account.id, { shouldValidate: true })}>
-              <Text>{account.name}</Text>
+    <SafeAreaView className="flex-1" edges={['top', 'left', 'right', 'bottom']}>
+      <SectionList
+        contentContainerClassName="pb-6"
+        contentInsetAdjustmentBehavior="automatic"
+        keyExtractor={(item) => item.id}
+        ListEmptyComponent={
+          <View className="items-center gap-4 px-6 py-12">
+            <Text className="text-center text-muted-foreground">
+              Chưa có giao dịch nào trong tháng này.
+            </Text>
+            <Button accessibilityLabel="Thêm giao dịch" className="min-h-12" onPress={openNewTransaction}>
+              <Text>Thêm giao dịch</Text>
             </Button>
-          ))}
-        </ScrollView>
-
-        <Text className="font-medium">Category</Text>
-        <ScrollView horizontal contentContainerClassName="gap-2">
-          {categoryRows.map((category) => (
+          </View>
+        }
+        ListHeaderComponent={
+          <View className="gap-4 px-4 pb-4 pt-2">
+            <View className="flex-row items-center justify-between gap-3">
+              <View className="flex-1 gap-1">
+                <Text className="text-2xl font-bold" role="heading">
+                  Giao dịch
+                </Text>
+                <Text className="text-muted-foreground">Theo dõi các khoản thu và chi của bạn.</Text>
+              </View>
+              <Button accessibilityLabel="Thêm giao dịch mới" className="min-h-12" onPress={openNewTransaction}>
+                <Text>Thêm</Text>
+              </Button>
+            </View>
+            <MonthPicker onChange={setMonth} value={month} />
             <Button
-              key={category.id}
-              variant={selectedCategoryId === category.id ? 'default' : 'outline'}
-              onPress={() => setValue('categoryId', category.id, { shouldValidate: true })}>
-              <Text>{category.name}</Text>
+              accessibilityLabel="Mở bộ lọc giao dịch"
+              className="min-h-12"
+              onPress={() => setIsFilterOpen(true)}
+              variant="outline">
+              <Text>{filters.type || filters.categoryId ? 'Bộ lọc đang áp dụng' : 'Bộ lọc'}</Text>
             </Button>
-          ))}
-        </ScrollView>
-
-        <Controller
-          control={control}
-          name="amount"
-          render={({ field }) => (
-            <Input
-              placeholder="Amount"
-              keyboardType="numeric"
-              value={String(field.value)}
-              onChangeText={field.onChange}
-            />
-          )}
-        />
-        {formState.errors.amount ? (
-          <Text className="text-destructive">{formState.errors.amount.message}</Text>
-        ) : null}
-        <Controller
-          control={control}
-          name="note"
-          render={({ field }) => (
-            <Input placeholder="Note (optional)" value={field.value} onChangeText={field.onChange} />
-          )}
-        />
-        {formState.errors.accountId || formState.errors.categoryId ? (
-          <Text className="text-destructive">Pick an account and a category above</Text>
-        ) : null}
-        {formState.errors.root ? (
-          <Text className="text-destructive">{formState.errors.root.message}</Text>
-        ) : null}
-        <Button onPress={onSubmit}>
-          <Text>Add transaction</Text>
-        </Button>
-      </SafeAreaView>
-    </KeyboardAvoidingView>
+            {deleteError ? (
+              <Text accessibilityLiveRegion="polite" className="text-destructive" role="alert">
+                Unable to delete this transaction. Please try again.
+              </Text>
+            ) : null}
+          </View>
+        }
+        renderItem={renderItem}
+        renderSectionHeader={({ section }) => (
+          <View className="bg-background border-border border-b px-4 py-2">
+            <Text className="text-muted-foreground text-sm font-semibold capitalize">{section.title}</Text>
+          </View>
+        )}
+        sections={sections}
+        stickySectionHeadersEnabled={false}
+      />
+      <FilterSheet
+        categories={categoryOptions}
+        onApply={(nextFilters) => {
+          setFilters(nextFilters);
+          setIsFilterOpen(false);
+        }}
+        onClose={() => setIsFilterOpen(false)}
+        value={filters}
+        visible={isFilterOpen}
+      />
+    </SafeAreaView>
   );
 }
 
-// See src/app/accounts.tsx and src/db/client.ts for why web can't use the
-// database, and why this is a fixed component choice rather than a
-// conditional branch inside one component's body.
 export default Platform.OS === 'web' ? WebDbUnsupportedNotice : TransactionsScreenNative;

@@ -20,7 +20,7 @@ export function getTransactionBalanceDelta(
 export function calculateCurrentBalance(
   openingBalance: number,
   openingBalanceDate: Date,
-  transactions: ReadonlyArray<Transaction>
+  transactions: readonly Transaction[]
 ): number {
   return transactions.reduce(
     (balance, transaction) =>

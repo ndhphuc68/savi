@@ -29,6 +29,13 @@ export type TransactionListItem = {
   updatedAt: Date;
 };
 
+export type TransactionCategory = {
+  id: string;
+  name: string;
+  icon: string;
+  type: TransactionType;
+};
+
 type AccountRow = {
   id: string;
   name: string;
@@ -59,6 +66,8 @@ type TransactionListRow = {
   createdAt: number;
   updatedAt: number;
 };
+
+type TransactionCategoryRow = TransactionCategory;
 
 type TransactionFilters = {
   accountId: string;
@@ -140,6 +149,15 @@ export async function getMonthSummary(
   ) ?? { income: 0, expense: 0 };
 
   return { ...summary, net: summary.income - summary.expense };
+}
+
+export async function listTransactionCategories(): Promise<TransactionCategory[]> {
+  return sqliteDb.getAllSync<TransactionCategoryRow>(
+    `SELECT id, name, icon, type
+    FROM categories
+    WHERE archived_at IS NULL
+    ORDER BY name ASC, id ASC`
+  );
 }
 
 export async function listTransactions(filters: TransactionFilters): Promise<TransactionListItem[]> {
