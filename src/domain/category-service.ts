@@ -64,6 +64,16 @@ function validateCategoryInput(input: { name: string; icon: string; type: Transa
   }
 }
 
+function isDuplicateCategoryNameError(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'message' in error &&
+    typeof error.message === 'string' &&
+    error.message.includes('UNIQUE constraint failed: categories.name')
+  );
+}
+
 export async function createCategory(input: {
   name: string;
   icon: string;
@@ -79,10 +89,17 @@ export async function createCategory(input: {
     isSystem: false,
     archivedAt: null,
   };
-  sqliteDb.runSync(
-    'INSERT INTO categories (id, name, icon, type, is_system, archived_at) VALUES (?, ?, ?, ?, ?, ?)',
-    [category.id, category.name, category.icon, category.type, 0, null]
-  );
+  try {
+    sqliteDb.runSync(
+      'INSERT INTO categories (id, name, icon, type, is_system, archived_at) VALUES (?, ?, ?, ?, ?, ?)',
+      [category.id, category.name, category.icon, category.type, 0, null]
+    );
+  } catch (error) {
+    if (isDuplicateCategoryNameError(error)) {
+      throw new DomainError('CATEGORY_NAME_TAKEN');
+    }
+    throw error;
+  }
 
   return category;
 }
@@ -90,7 +107,7 @@ export async function createCategory(input: {
 export async function archiveCategory(id: string): Promise<void> {
   sqliteDb.withTransactionSync(() => {
     const category = requireUserCategory(id);
-    if (category.archivedAt) return;
+    if (category.archivedAt !== null) return;
 
     sqliteDb.runSync('UPDATE categories SET archived_at = ? WHERE id = ?', [Date.now(), id]);
   });

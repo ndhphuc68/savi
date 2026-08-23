@@ -64,3 +64,45 @@ Node emitted its standard experimental warning for `node:sqlite`; the fixture in
 
 - The repository has two existing lint warnings outside Task 3.
 - The untouched working tree contains unrelated dependency/configuration changes and `.codegraph/`; they are deliberately excluded from the task commit.
+
+---
+
+## Fix round 1 — Duplicate categories and rollback coverage
+
+### Delivered
+
+- Duplicate category names are translated from SQLite's unique-constraint failure into `DomainError('CATEGORY_NAME_TAKEN')` with the user-safe message: “A category with this name already exists.”
+- `archiveCategory` now uses an explicit `archivedAt !== null` guard.
+- Added isolated SQLite regression coverage for updates across accounts with distinct opening dates, and for update/delete rollback when the balance write fails.
+- Screens remain untouched; the direct-write UI migration is deferred to Tasks 5–6.
+
+### Commands and output
+
+```text
+# Red phase
+npm test -- --runTestsByPath src/domain/__tests__/transaction-service.test.ts src/domain/__tests__/category-service.test.ts
+FAIL: duplicate-category regression received raw SQLite code ERR_SQLITE_ERROR.
+
+# Focused green verification
+npm test -- --runTestsByPath src/domain/__tests__/transaction-service.test.ts src/domain/__tests__/category-service.test.ts
+PASS: 2 suites, 18 tests, 0 failures.
+
+npx tsc --noEmit
+PASS (exit 0)
+
+npm test -- --runInBand
+PASS: 5 suites, 35 tests, 0 failures.
+
+npm run lint
+PASS (exit 0) with the same 2 pre-existing warnings in src/app/transactions.tsx and src/domain/balance.ts.
+
+git diff --check
+PASS (exit 0)
+```
+
+### Self-review and concerns
+
+- The duplicate-name translator uses the SQLite constraint text rather than `instanceof Error`, because the Jest-native SQLite error crosses a realm boundary and fails that identity check.
+- Transfer updates calculate the reversal with the source account’s opening date and the new delta with the destination account’s opening date.
+- Rollback tests use real SQLite triggers and verify both the account balance and transaction row remain unchanged after failure.
+- Node continues to emit its standard experimental `node:sqlite` warning; no new lint errors were introduced.

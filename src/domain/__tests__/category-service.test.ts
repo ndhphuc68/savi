@@ -167,6 +167,20 @@ describe('category service', () => {
     });
   });
 
+  it('rejects a duplicate category name with a user-safe domain error', async () => {
+    seedCategory(fixture, { name: 'Freelance', type: 'income' });
+
+    await expect(
+      createCategory({ name: 'Freelance', icon: 'briefcase', type: 'income' })
+    ).rejects.toMatchObject({
+      code: 'CATEGORY_NAME_TAKEN',
+      message: 'A category with this name already exists.',
+    });
+    expect(
+      fixture.database.prepare('SELECT count(*) AS count FROM categories WHERE name = ?').get('Freelance')
+    ).toEqual({ count: 1 });
+  });
+
   it('archives a user category and excludes it from new-transaction selection', async () => {
     const activeIncomeId = seedCategory(fixture, { id: 'income-active', name: 'Salary', type: 'income' });
     const archivedIncomeId = seedCategory(fixture, {

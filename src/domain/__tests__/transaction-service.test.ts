@@ -117,13 +117,17 @@ const beforeOpeningDate = new Date('2026-08-09T23:59:59.999Z');
 
 function seedAccount(
   fixture: TransactionFixture,
-  { id = 'account-1', balance = 1_000 }: { id?: string; balance?: number } = {}
+  {
+    id = 'account-1',
+    balance = 1_000,
+    openingDate = openingBalanceDate,
+  }: { id?: string; balance?: number; openingDate?: Date } = {}
 ) {
   fixture.database
     .prepare(
       'INSERT INTO accounts (id, name, balance, opening_balance, opening_balance_date, currency, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
     )
-    .run(id, 'Cash', balance, balance, openingBalanceDate.getTime(), 'VND', openingBalanceDate.getTime());
+    .run(id, 'Cash', balance, balance, openingDate.getTime(), 'VND', openingDate.getTime());
   return id;
 }
 
@@ -191,6 +195,23 @@ function transactionCount(fixture: TransactionFixture) {
   return (
     fixture.database.prepare('SELECT count(*) AS count FROM transactions').get() as { count: number }
   ).count;
+}
+
+function transactionRow(fixture: TransactionFixture, id: string) {
+  return fixture.database
+    .prepare(
+      'SELECT account_id AS accountId, category_id AS categoryId, type, amount, note, date FROM transactions WHERE id = ?'
+    )
+    .get(id) as
+    | {
+        accountId: string;
+        categoryId: string;
+        type: 'income' | 'expense';
+        amount: number;
+        note: string | null;
+        date: number;
+      }
+    | undefined;
 }
 
 describe('transaction service', () => {
@@ -279,6 +300,80 @@ describe('transaction service', () => {
     expect(accountBalance(fixture)).toBe(1_000);
   });
 
+  it('reverses the old account delta and applies the new account delta using each opening date', async () => {
+    const firstAccountId = seedAccount(fixture, { balance: 1_100 });
+    const secondAccountId = seedAccount(fixture, {
+      id: 'account-2',
+      balance: 2_000,
+      openingDate: new Date('2026-08-12T00:00:00.000Z'),
+    });
+    const incomeCategoryId = seedCategory(fixture);
+    const expenseCategoryId = seedCategory(fixture, { id: 'category-expense', type: 'expense' });
+    const transactionId = seedTransaction(fixture, {
+      accountId: firstAccountId,
+      categoryId: incomeCategoryId,
+      type: 'income',
+      amount: 100,
+      date: afterOpeningDate,
+    });
+
+    await updateTransaction(transactionId, {
+      accountId: secondAccountId,
+      categoryId: expenseCategoryId,
+      type: 'expense',
+      amount: 400,
+      date: new Date('2026-08-13T00:00:00.000Z'),
+    });
+
+    expect(accountBalance(fixture, firstAccountId)).toBe(1_000);
+    expect(accountBalance(fixture, secondAccountId)).toBe(1_600);
+    expect(transactionRow(fixture, transactionId)).toMatchObject({
+      accountId: secondAccountId,
+      categoryId: expenseCategoryId,
+      type: 'expense',
+      amount: 400,
+    });
+  });
+
+  it('rolls back an updated transaction when its balance update fails', async () => {
+    const accountId = seedAccount(fixture, { balance: 1_100 });
+    const incomeCategoryId = seedCategory(fixture);
+    const expenseCategoryId = seedCategory(fixture, { id: 'category-expense', type: 'expense' });
+    const transactionId = seedTransaction(fixture, {
+      accountId,
+      categoryId: incomeCategoryId,
+      type: 'income',
+      amount: 100,
+    });
+    fixture.database.exec(`
+      CREATE TRIGGER reject_balance_update
+      BEFORE UPDATE OF balance ON accounts
+      BEGIN
+        SELECT RAISE(ABORT, 'balance update failed');
+      END;
+    `);
+
+    await expect(
+      updateTransaction(transactionId, {
+        accountId,
+        categoryId: expenseCategoryId,
+        type: 'expense',
+        amount: 200,
+        date: afterOpeningDate,
+      })
+    ).rejects.toThrow('balance update failed');
+
+    expect(accountBalance(fixture)).toBe(1_100);
+    expect(transactionRow(fixture, transactionId)).toEqual({
+      accountId,
+      categoryId: incomeCategoryId,
+      type: 'income',
+      amount: 100,
+      note: null,
+      date: afterOpeningDate.getTime(),
+    });
+  });
+
   it('reverses the old effective delta and removes the row when deleting a transaction', async () => {
     const accountId = seedAccount(fixture, { balance: 900 });
     const categoryId = seedCategory(fixture, { type: 'expense' });
@@ -293,6 +388,30 @@ describe('transaction service', () => {
 
     expect(accountBalance(fixture)).toBe(1_000);
     expect(transactionCount(fixture)).toBe(0);
+  });
+
+  it('rolls back a deleted transaction when its balance update fails', async () => {
+    const accountId = seedAccount(fixture, { balance: 1_100 });
+    const categoryId = seedCategory(fixture);
+    const transactionId = seedTransaction(fixture, { accountId, categoryId, amount: 100 });
+    fixture.database.exec(`
+      CREATE TRIGGER reject_balance_update
+      BEFORE UPDATE OF balance ON accounts
+      BEGIN
+        SELECT RAISE(ABORT, 'balance update failed');
+      END;
+    `);
+
+    await expect(deleteTransaction(transactionId)).rejects.toThrow('balance update failed');
+
+    expect(accountBalance(fixture)).toBe(1_100);
+    expect(transactionCount(fixture)).toBe(1);
+    expect(transactionRow(fixture, transactionId)).toMatchObject({
+      accountId,
+      categoryId,
+      type: 'income',
+      amount: 100,
+    });
   });
 
   it('rejects a category whose type does not match the transaction type before writing', async () => {
