@@ -1,19 +1,63 @@
 import { PortalHost } from '@rn-primitives/portal';
+import { asc } from 'drizzle-orm';
+import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
-import { AppState, useColorScheme } from 'react-native';
+import { ActivityIndicator, AppState, Platform, useColorScheme } from 'react-native';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import AppTabs from '@/components/app-tabs';
+import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { LockScreen } from '@/components/lock-screen';
 import { Text } from '@/components/ui/text';
 import { ThemedView } from '@/components/themed-view';
+import { db } from '@/db/client';
+import { accounts } from '@/db/schema';
 import { useDbMigrations } from '@/db/use-migrations';
+import Onboarding from '@/app/onboarding';
 import { NAV_THEME } from '@/lib/theme';
 import { useLockStore } from '@/stores/lock-store';
 
 SplashScreen.preventAutoHideAsync();
+
+type NativeAccountGateProps = {
+  isLockEnabled: boolean;
+  isUnlocked: boolean;
+};
+
+function NativeAccountGate({ isLockEnabled, isUnlocked }: NativeAccountGateProps) {
+  const { data, error, updatedAt } = useLiveQuery(
+    db
+      .select({ id: accounts.id })
+      .from(accounts)
+      .orderBy(asc(accounts.createdAt), asc(accounts.id))
+      .limit(1)
+  );
+
+  if (error) {
+    return (
+      <ThemedView className="flex-1 items-center justify-center gap-2 p-4">
+        <Text className="text-center text-lg font-medium">Something went wrong</Text>
+        <Text className="text-center text-muted-foreground">
+          Your local account could not be loaded. Please restart the app and try again.
+        </Text>
+      </ThemedView>
+    );
+  }
+
+  if (!updatedAt) {
+    return (
+      <ThemedView className="flex-1 items-center justify-center gap-3 p-4">
+        <ActivityIndicator />
+        <Text className="text-muted-foreground">Loading your account…</Text>
+      </ThemedView>
+    );
+  }
+
+  if (data.length === 0) return <Onboarding />;
+
+  return isLockEnabled && !isUnlocked ? <LockScreen /> : <AppTabs />;
+}
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();
@@ -64,17 +108,24 @@ export default function TabLayout() {
     return null;
   }
 
+  // expo-sqlite's web backend is intentionally unsupported in this app. The
+  // account gate must not query it; each database screen keeps rendering its
+  // own web notice through the existing tab shell.
+  if (Platform.OS === 'web') {
+    return (
+      <ThemeProvider value={colorScheme === 'dark' ? NAV_THEME.dark : NAV_THEME.light}>
+        <AnimatedSplashOverlay />
+        <AppTabs />
+        <PortalHost />
+      </ThemeProvider>
+    );
+  }
+
   return (
     <ThemeProvider value={colorScheme === 'dark' ? NAV_THEME.dark : NAV_THEME.light}>
       <AnimatedSplashOverlay />
-      {isLockEnabled && !isUnlocked ? (
-        <LockScreen />
-      ) : (
-        <>
-          <AppTabs />
-          <PortalHost />
-        </>
-      )}
+      <NativeAccountGate isLockEnabled={isLockEnabled} isUnlocked={isUnlocked} />
+      <PortalHost />
     </ThemeProvider>
   );
 }
