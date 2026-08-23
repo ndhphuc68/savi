@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { Platform } from 'react-native';
 
-import { db } from './client';
+import { db, sqliteDb } from './client';
 import { categories } from './schema';
 import migrations from '../../drizzle/migrations';
 
@@ -28,6 +28,13 @@ function useDbMigrationsNative(): MigrationState {
 
   useEffect(() => {
     if (!migrationResult.success) return;
+    // Enabled only now, not in src/db/client.ts: SQLite ignores `foreign_keys`
+    // changes made inside a transaction, and the migrator wraps every
+    // migration in one — turning this on earlier defeats drizzle-kit's own
+    // `PRAGMA foreign_keys=OFF/ON` bracketing around its recreate-table
+    // pattern and can fail a migration with `FOREIGN KEY constraint failed`.
+    // Safe to re-run every time this effect fires (idempotent pragma).
+    sqliteDb.execSync('PRAGMA foreign_keys = ON;');
     // `categories.name` has a unique constraint (see schema.ts), so this is
     // safe to run every time the effect fires (React Strict Mode/Fast Refresh
     // double-invoke it) instead of relying on a non-atomic check-then-insert.

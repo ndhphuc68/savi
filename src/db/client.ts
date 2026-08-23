@@ -43,13 +43,20 @@ if (Platform.OS === 'web') {
   // `useLiveQuery` renders once with the initial data and then never updates
   // again after an insert.
   sqliteDbImpl = openDatabaseSync('savi.db', { enableChangeListener: true });
-  // SQLite ignores `FOREIGN KEY` constraints unless `PRAGMA foreign_keys = ON`
-  // is issued per connection, so without this the accounts/categories FKs on
-  // `transactions` are decorative. WAL mode is the standard recommendation
-  // for better read/write concurrency (relevant here since useLiveQuery reads
-  // can run while a write is in flight).
-  sqliteDbImpl.execSync('PRAGMA foreign_keys = ON;');
+  // WAL mode is the standard recommendation for better read/write concurrency
+  // (relevant here since useLiveQuery reads can run while a write is in
+  // flight). This is safe to set immediately, unlike `foreign_keys` below.
   sqliteDbImpl.execSync('PRAGMA journal_mode = WAL;');
+  // Deliberately NOT setting `PRAGMA foreign_keys = ON` here. SQLite ignores
+  // pragma changes to `foreign_keys` while a transaction is open, and
+  // drizzle's migrator wraps every migration in one BEGIN/COMMIT — so turning
+  // it on before migrations run makes drizzle-kit's own generated
+  // `PRAGMA foreign_keys=OFF;`/`=ON;` bracketing (used for SQLite's
+  // recreate-table pattern on constraint changes, e.g. adding a UNIQUE
+  // constraint) a no-op, and a `DROP TABLE`+recreate can fail with
+  // `FOREIGN KEY constraint failed` on any device that already has rows
+  // referencing the recreated table. See src/db/use-migrations.ts, which
+  // enables this pragma only after migrations have already succeeded.
   dbImpl = drizzle(sqliteDbImpl);
 }
 

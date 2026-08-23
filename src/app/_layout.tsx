@@ -38,11 +38,18 @@ export default function TabLayout() {
     return () => subscription.remove();
   }, [lock]);
 
+  // Without an error boundary in the tree, `throw`ing on migration failure
+  // would be a white screen (or a native crash) with the splash screen stuck
+  // up forever (only `AnimatedSplashOverlay`, which never mounts on the error
+  // branch below, hides it). Hide it ourselves whenever that branch renders.
+  useEffect(() => {
+    if (error) {
+      SplashScreen.hideAsync();
+    }
+  }, [error]);
+
   if (error) {
-    // Without an error boundary in the tree, `throw`ing here is a white
-    // screen (or a native crash) with the splash screen stuck up forever
-    // (only `AnimatedSplashOverlay`, which never mounts on this branch,
-    // hides it). Render a minimal recoverable fallback instead.
+    // Render a minimal recoverable fallback instead of throwing.
     return (
       <ThemedView className="flex-1 items-center justify-center gap-2 p-4">
         <Text className="text-center text-lg font-medium">Something went wrong</Text>
