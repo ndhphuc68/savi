@@ -1,0 +1,145 @@
+import { randomUUID } from 'expo-crypto';
+
+import { sqliteDb } from '../db/client';
+import type { TransactionType } from './balance';
+import { DomainError } from './errors';
+
+export type Category = {
+  id: string;
+  name: string;
+  icon: string;
+  type: TransactionType;
+  isSystem: boolean;
+  archivedAt: Date | null;
+};
+
+type CategoryRow = {
+  id: string;
+  name: string;
+  icon: string;
+  type: TransactionType;
+  isSystem: number;
+  archivedAt: number | null;
+};
+
+function rowToCategory(row: CategoryRow): Category {
+  return {
+    id: row.id,
+    name: row.name,
+    icon: row.icon,
+    type: row.type,
+    isSystem: Boolean(row.isSystem),
+    archivedAt: row.archivedAt === null ? null : new Date(row.archivedAt),
+  };
+}
+
+function findCategory(id: string): Category | null {
+  const row = sqliteDb.getFirstSync<CategoryRow>(
+    `SELECT
+      id,
+      name,
+      icon,
+      type,
+      is_system AS isSystem,
+      archived_at AS archivedAt
+    FROM categories
+    WHERE id = ?`,
+    [id]
+  );
+
+  return row ? rowToCategory(row) : null;
+}
+
+function requireUserCategory(id: string): Category {
+  const category = findCategory(id);
+  if (!category) throw new DomainError('CATEGORY_NOT_FOUND');
+  if (category.isSystem) throw new DomainError('SYSTEM_CATEGORY');
+  return category;
+}
+
+function validateCategoryInput(input: { name: string; icon: string; type: TransactionType }) {
+  if (!input.name.trim() || !input.icon.trim()) throw new DomainError('INVALID_CATEGORY');
+  if (input.type !== 'income' && input.type !== 'expense') {
+    throw new DomainError('INVALID_TRANSACTION_TYPE');
+  }
+}
+
+export async function createCategory(input: {
+  name: string;
+  icon: string;
+  type: TransactionType;
+}): Promise<Category> {
+  validateCategoryInput(input);
+
+  const category: Category = {
+    id: randomUUID(),
+    name: input.name.trim(),
+    icon: input.icon.trim(),
+    type: input.type,
+    isSystem: false,
+    archivedAt: null,
+  };
+  sqliteDb.runSync(
+    'INSERT INTO categories (id, name, icon, type, is_system, archived_at) VALUES (?, ?, ?, ?, ?, ?)',
+    [category.id, category.name, category.icon, category.type, 0, null]
+  );
+
+  return category;
+}
+
+export async function archiveCategory(id: string): Promise<void> {
+  sqliteDb.withTransactionSync(() => {
+    const category = requireUserCategory(id);
+    if (category.archivedAt) return;
+
+    sqliteDb.runSync('UPDATE categories SET archived_at = ? WHERE id = ?', [Date.now(), id]);
+  });
+}
+
+export async function deleteUnusedCategory(id: string): Promise<void> {
+  sqliteDb.withTransactionSync(() => {
+    requireUserCategory(id);
+    const transaction = sqliteDb.getFirstSync<{ id: string }>(
+      'SELECT id FROM transactions WHERE category_id = ? LIMIT 1',
+      [id]
+    );
+
+    if (transaction) {
+      sqliteDb.runSync('UPDATE categories SET archived_at = ? WHERE id = ?', [Date.now(), id]);
+      return;
+    }
+
+    sqliteDb.runSync('DELETE FROM categories WHERE id = ?', [id]);
+  });
+}
+
+export async function listActiveCategories(type?: TransactionType): Promise<Category[]> {
+  const rows = type
+    ? sqliteDb.getAllSync<CategoryRow>(
+        `SELECT
+          id,
+          name,
+          icon,
+          type,
+          is_system AS isSystem,
+          archived_at AS archivedAt
+        FROM categories
+        WHERE archived_at IS NULL AND type = ?
+        ORDER BY name ASC`,
+        [type]
+      )
+    : sqliteDb.getAllSync<CategoryRow>(
+        `SELECT
+          id,
+          name,
+          icon,
+          type,
+          is_system AS isSystem,
+          archived_at AS archivedAt
+        FROM categories
+        WHERE archived_at IS NULL
+        ORDER BY name ASC`
+      );
+
+  return rows.map(rowToCategory);
+}
