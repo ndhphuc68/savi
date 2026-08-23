@@ -1,6 +1,6 @@
 # Lumen Finance — Mobile Design System
 
-> Version 1.0 · Mobile-first · Expo SDK 57 / React Native 0.86 · Dark-first personal finance app
+> Version 2.0 · Mobile-first · Expo SDK 57 / React Native 0.86 · Light-first personal finance app
 
 ## 1. Product direction
 
@@ -11,12 +11,12 @@ Lumen giúp người dùng nhìn thấy tiền của mình trong vài giây, hi�
 1. **Clarity before cleverness** — số tiền, xu hướng và hành động chính luôn nổi bật nhất.
 2. **One glance, one decision** — mỗi màn hình có một câu hỏi chính, không dồn quá nhiều biểu đồ.
 3. **Progress over guilt** — dùng ngôn ngữ trung tính, tập trung vào tiến bộ thay vì cảnh báo gây áp lực.
-4. **Quiet confidence** — nền tối, surface chắc, accent xanh chanh có kiểm soát; không dùng glassmorphism quá mức.
+4. **Bright confidence** — nền sáng, surface trắng, border rõ và shadow mềm để phân tầng nội dung; accent xanh dương có kiểm soát.
 5. **Touch is the default** — mọi thao tác quan trọng dùng được bằng một tay, hit area tối thiểu 44×44pt.
 
 ### Visual keywords
 
-`calm` · `precise` · `modern` · `editorial` · `dark-first` · `data-aware`
+`calm` · `precise` · `modern` · `light-first` · `card-led` · `data-aware`
 
 ### Avoid
 
@@ -51,41 +51,38 @@ Ngắn, cụ thể, thân thiện và không phán xét.
 
 Dark mode là theme chính. Token phải được dùng qua semantic name, không hardcode hex trong component.
 
-### Base palette
+### Base palette — Light-first
 
 | Token | Hex | Use |
 |---|---:|---|
-| `ink.950` | `#06090B` | App shell / outside canvas |
-| `ink.900` | `#0B1014` | Main background |
-| `ink.850` | `#11191E` | Card / bottom sheet |
-| `ink.800` | `#152127` | Elevated surface / pressed |
-| `ink.700` | `#26343A` | Border / divider |
-| `ink.500` | `#62726E` | Disabled / tertiary text |
-| `ink.300` | `#91A29E` | Secondary text |
-| `paper.100` | `#F2F6F4` | Primary text |
-| `lime.400` | `#B8F36B` | Primary action / positive trend |
-| `lime.500` | `#82C43E` | Lime pressed / dark text pairing |
-| `coral.400` | `#FF8C76` | Negative / warning emphasis |
-| `blue.400` | `#86B7FF` | Income / neutral information |
-| `yellow.400` | `#FFD166` | Attention / other category |
+| `canvas` | `#F7F9FC` | App background |
+| `surface` | `#FFFFFF` | Card / input / tab surface |
+| `surface.soft` | `#F1F5F9` | Secondary surface |
+| `line` | `#E2E8F0` | Border / divider |
+| `ink.950` | `#0F172A` | Primary text |
+| `ink.500` | `#64748B` | Secondary text |
+| `blue.600` | `#2563EB` | Primary action / balance card |
+| `blue.50` | `#EFF6FF` | Selected / soft blue surface |
+| `green.600` | `#16A34A` | Income / positive trend |
+| `orange.500` | `#F97316` | Expense / warning emphasis |
+| `purple.600` | `#7C3AED` | Category accent |
 
 ### Semantic tokens
 
 ```ts
 export const colors = {
-  background: '#0B1014',
-  surface: '#11191E',
-  surfaceRaised: '#152127',
-  border: '#26343A',
-  textPrimary: '#F2F6F4',
-  textSecondary: '#91A29E',
-  textTertiary: '#62726E',
-  accentPrimary: '#B8F36B',
-  accentPressed: '#82C43E',
-  income: '#86B7FF',
-  expense: '#FF8C76',
-  attention: '#FFD166',
-  scrim: 'rgba(6, 9, 11, 0.72)',
+  background: '#F7F9FC',
+  surface: '#FFFFFF',
+  surfaceSoft: '#F1F5F9',
+  border: '#E2E8F0',
+  textPrimary: '#0F172A',
+  textSecondary: '#64748B',
+  accentPrimary: '#2563EB',
+  accentPressed: '#1D4ED8',
+  income: '#16A34A',
+  expense: '#F97316',
+  attention: '#F59E0B',
+  scrim: 'rgba(15, 23, 42, 0.45)',
 } as const;
 ```
 
@@ -100,8 +97,8 @@ export const colors = {
 
 ### Font pairing
 
-- **Manrope**: all UI, labels, headings and explanatory text.
-- **DM Mono**: currency, percentage, dates and compact numeric metadata only.
+- **Inter / system sans**: all UI, labels, headings and explanatory text.
+- **System mono**: currency, percentage, dates and compact numeric metadata only.
 - Fallback: `system-ui` for Manrope, `monospace` for DM Mono.
 
 ### Type scale
@@ -134,19 +131,20 @@ Rules: body text never below 14px in primary flows; use sentence case; maximum t
 
 `radius.sm = 8` · `radius.md = 12` · `radius.lg = 18` · `radius.pill = 999`
 
-- Cards: 18px.
+- Cards: 20px.
 - Buttons and inputs: 12px.
 - Tags and trends: pill or 8px depending on density.
 - Avoid rounded corners on every nested element.
 
 ### Elevation
 
-Use borders before shadows in dark mode.
+Use a visible border plus soft shadow in light mode. Keep shadows subtle enough that cards feel layered, not floating.
 
 ```ts
 export const elevation = {
-  card: '0 12px 40px rgba(0,0,0,0.18)',
-  modal: '0 24px 80px rgba(0,0,0,0.32)',
+  card: '0 8px 18px rgba(15,23,42,0.07)',
+  raised: '0 12px 28px rgba(15,23,42,0.10)',
+  modal: '0 24px 60px rgba(15,23,42,0.16)',
 };
 ```
 
@@ -272,4 +270,3 @@ export const lumenTheme = {
   motion: { fast: 120, base: 220, slow: 320 },
 };
 ```
-

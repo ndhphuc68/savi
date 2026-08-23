@@ -9,22 +9,51 @@ import { Platform } from 'react-native';
 
 export const Colors = {
   light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
+    text: '#0F172A',
+    background: '#F7F9FC',
+    backgroundElement: '#FFFFFF',
+    backgroundSelected: '#EFF6FF',
+    textSecondary: '#64748B',
+    border: '#E2E8F0',
+    primary: '#2563EB',
+    primaryForeground: '#FFFFFF',
+    success: '#16A34A',
+    warning: '#F97316',
   },
   dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    text: '#F8FAFC',
+    background: '#0F172A',
+    backgroundElement: '#172033',
+    backgroundSelected: '#1D4ED8',
+    textSecondary: '#CBD5E1',
+    border: '#334155',
+    primary: '#60A5FA',
+    primaryForeground: '#0F172A',
+    success: '#4ADE80',
+    warning: '#FB923C',
   },
 } as const;
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
+
+export const Elevation = {
+  card: {
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.07,
+    shadowRadius: 18,
+    elevation: 3,
+  },
+  raised: {
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.1,
+    shadowRadius: 28,
+    elevation: 5,
+  },
+} as const;
+
+export const Radius = { sm: 10, md: 14, lg: 20, pill: 999 } as const;
 
 export const Fonts = Platform.select({
   ios: {

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0b1014" />
+  <title>Lumen — Finance dashboard concept</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg:#0b1014; --panel:#11191e; --panel-2:#152127; --line:#26343a; --text:#f2f6f4; --muted:#91a29e; --mint:#b8f36b; --mint-deep:#82c43e; --coral:#ff8c76; --blue:#86b7ff; --yellow:#ffd166; --shadow:0 24px 80px rgba(0,0,0,.26); }
+    * { box-sizing:border-box; }
+    html { background:var(--bg); }
+    body { margin:0; color:var(--text); background:radial-gradient(circle at 80% -5%, rgba(184,243,107,.09), transparent 28rem), var(--bg); font-family:Manrope, system-ui, sans-serif; font-size:14px; line-height:1.5; }
+    button { font:inherit; color:inherit; border:0; cursor:pointer; }
+    button:focus-visible, a:focus-visible { outline:3px solid var(--mint); outline-offset:3px; }
+    svg { display:block; width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+    .app { display:grid; grid-template-columns:244px minmax(0,1fr); min-height:100vh; }
+    .sidebar { padding:28px 18px 20px; border-right:1px solid rgba(145,162,158,.16); display:flex; flex-direction:column; gap:34px; }
+    .brand { display:flex; align-items:center; gap:11px; padding:0 12px; font-weight:800; font-size:19px; letter-spacing:-.04em; }
+    .brand-mark { width:30px; height:30px; display:grid; place-items:center; border-radius:10px; color:var(--bg); background:var(--mint); box-shadow:0 0 28px rgba(184,243,107,.2); }
+    .brand-mark svg { width:17px; height:17px; stroke-width:2.4; }
+    .nav { display:grid; gap:7px; }
+    .nav-label { color:#53635f; font:500 10px 'DM Mono', monospace; letter-spacing:.12em; text-transform:uppercase; padding:0 13px 7px; }
+    .nav-item { min-height:46px; padding:0 13px; display:flex; align-items:center; gap:13px; color:var(--muted); background:transparent; border-radius:12px; text-align:left; transition:.18s ease; }
+    .nav-item:hover { background:#152127; color:var(--text); }
+    .nav-item.active { color:var(--mint); background:rgba(184,243,107,.11); }
+    .nav-item span { flex:1; }
+    .nav-item small { padding:2px 6px; border-radius:5px; color:var(--mint); background:rgba(184,243,107,.14); font:500 10px 'DM Mono', monospace; }
+    .sidebar-spacer { flex:1; }
+    .support-card { padding:16px; border:1px solid var(--line); border-radius:16px; background:linear-gradient(145deg,rgba(184,243,107,.1),transparent); }
+    .support-card p { margin:0 0 14px; color:var(--muted); font-size:12px; }
+    .support-card a { color:var(--mint); font-size:12px; text-decoration:none; }
+    .user { display:flex; align-items:center; gap:10px; padding:0 10px; color:var(--muted); }
+    .avatar { width:32px; height:32px; display:grid; place-items:center; border-radius:50%; color:var(--bg); background:var(--mint); font-size:11px; font-weight:800; }
+    main { min-width:0; padding:28px clamp(22px,4vw,64px) 48px; }
+    .topbar { display:flex; align-items:center; justify-content:space-between; gap:20px; margin-bottom:40px; }
+    .eyebrow { margin:0 0 4px; color:var(--muted); font:500 11px 'DM Mono',monospace; text-transform:uppercase; letter-spacing:.12em; }
+    h1,h2,h3,p { margin-top:0; } h1 { margin-bottom:0; font-size:clamp(25px,3vw,34px); letter-spacing:-.06em; line-height:1.1; } h2 { margin-bottom:4px; font-size:16px; letter-spacing:-.03em; } h3 { font-size:13px; margin-bottom:4px; }
+    .top-actions { display:flex; gap:10px; align-items:center; }
+    .icon-btn, .ghost-btn, .primary-btn { min-width:44px; min-height:44px; display:inline-flex; align-items:center; justify-content:center; border-radius:11px; transition:.18s ease; }
+    .icon-btn { color:var(--muted); background:var(--panel); border:1px solid var(--line); position:relative; }
+    .icon-btn:hover, .ghost-btn:hover { color:var(--text); border-color:#49605d; background:var(--panel-2); }
+    .notification-dot { position:absolute; width:6px; height:6px; right:10px; top:9px; border-radius:50%; background:var(--coral); }
+    .primary-btn { gap:8px; padding:0 16px; color:var(--bg); background:var(--mint); font-weight:800; box-shadow:0 8px 28px rgba(184,243,107,.14); }
+    .primary-btn:hover { background:#d1ff8c; transform:translateY(-1px); }
+    .grid { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(300px,.65fr); gap:18px; }
+    .card { border:1px solid var(--line); border-radius:18px; background:rgba(17,25,30,.9); box-shadow:var(--shadow); }
+    .balance { min-height:228px; padding:25px; position:relative; overflow:hidden; background:linear-gradient(135deg,#17251e 0%,#11191e 57%); }
+    .balance:after { content:""; position:absolute; width:290px; height:290px; border:1px solid rgba(184,243,107,.14); border-radius:50%; right:-100px; top:-120px; box-shadow:0 0 0 28px rgba(184,243,107,.025),0 0 0 58px rgba(184,243,107,.02); }
+    .balance-head, .section-head { display:flex; justify-content:space-between; align-items:flex-start; gap:18px; }
+    .balance-value { margin:19px 0 12px; font-size:clamp(32px,4vw,48px); letter-spacing:-.07em; line-height:1; }
+    .trend { display:inline-flex; align-items:center; gap:5px; padding:5px 8px; border-radius:7px; color:var(--mint); background:rgba(184,243,107,.1); font:500 11px 'DM Mono',monospace; }
+    .balance-foot { color:var(--muted); font-size:12px; }
+    .balance-foot strong { color:var(--text); font-weight:600; }
+    .accounts { padding:22px; }
+    .accounts .section-head { margin-bottom:18px; } .link { color:var(--mint); font-size:12px; text-decoration:none; }
+    .account-row { display:flex; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid rgba(145,162,158,.12); } .account-row:last-child { border-bottom:0; padding-bottom:0; }
+    .account-icon { width:34px; height:34px; display:grid; place-items:center; border-radius:10px; color:var(--blue); background:rgba(134,183,255,.11); } .account-icon.mint { color:var(--mint); background:rgba(184,243,107,.11); } .account-icon.coral { color:var(--coral); background:rgba(255,140,118,.11); }
+    .account-name { flex:1; } .account-name strong { display:block; font-size:12px; } .account-name span { color:var(--muted); font-size:11px; } .amount { font:500 12px 'DM Mono',monospace; }
+    .chart-card { padding:23px; margin-top:18px; } .chart-tools { display:flex; align-items:center; gap:4px; } .period { padding:7px 9px; border-radius:7px; color:var(--muted); background:transparent; font:500 11px 'DM Mono',monospace; } .period.active,.period:hover { color:var(--bg); background:var(--mint); }
+    .chart-wrap { height:220px; margin-top:18px; position:relative; } .chart-grid { position:absolute; inset:0 0 25px; display:grid; grid-template-rows:repeat(4,1fr); } .chart-grid span { border-top:1px dashed rgba(145,162,158,.17); } .chart { width:100%; height:100%; overflow:visible; } .chart-labels { position:absolute; left:0; right:0; bottom:0; display:flex; justify-content:space-between; color:#62726e; font:10px 'DM Mono',monospace; }
+    .lower { display:grid; grid-template-columns:minmax(0,1fr) minmax(280px,.72fr); gap:18px; margin-top:18px; } .transactions,.spending { padding:23px; }
+    .filter { min-height:34px; padding:0 10px; display:flex; align-items:center; gap:6px; border:1px solid var(--line); border-radius:8px; color:var(--muted); background:transparent; font-size:11px; } .transaction { display:flex; align-items:center; gap:12px; padding:14px 0; border-bottom:1px solid rgba(145,162,158,.12); } .transaction:last-child { border-bottom:0; } .tx-icon { width:34px; height:34px; display:grid; place-items:center; border-radius:10px; color:var(--coral); background:rgba(255,140,118,.1); } .tx-icon.blue { color:var(--blue); background:rgba(134,183,255,.1); } .tx-icon.yellow { color:var(--yellow); background:rgba(255,209,102,.1); } .tx-info { flex:1; } .tx-info strong { display:block; font-size:12px; } .tx-info span { color:var(--muted); font-size:11px; } .tx-amount { text-align:right; font:500 12px 'DM Mono',monospace; } .tx-amount small { display:block; margin-top:2px; color:var(--muted); font:10px Manrope,sans-serif; }
+    .donut-wrap { display:grid; place-items:center; padding:14px 0 21px; } .donut { width:144px; height:144px; border-radius:50%; display:grid; place-items:center; background:conic-gradient(var(--mint) 0 34%,var(--blue) 34% 58%,var(--coral) 58% 78%,var(--yellow) 78% 100%); } .donut:after { content:""; width:94px; height:94px; border-radius:50%; background:var(--panel); } .donut-copy { position:absolute; text-align:center; } .donut-copy strong { display:block; font-size:20px; letter-spacing:-.06em; } .donut-copy span { color:var(--muted); font-size:10px; }
+    .legend { display:grid; grid-template-columns:1fr 1fr; gap:10px 14px; } .legend-item { display:flex; align-items:center; gap:7px; color:var(--muted); font-size:11px; } .legend-item strong { margin-left:auto; color:var(--text); font:500 11px 'DM Mono',monospace; } .dot { width:7px; height:7px; border-radius:50%; background:var(--mint); } .dot.blue { background:var(--blue); } .dot.coral { background:var(--coral); } .dot.yellow { background:var(--yellow); }
+    .mobile-nav { display:none; }
+    /* Mobile app preview: the HTML opens as a phone-sized artboard by default. */
+    body { min-height:100vh; display:flex; justify-content:center; background:#06090b; }
+    .app { width:min(100%, 430px); display:block; min-height:100vh; background:var(--bg); box-shadow:0 0 0 1px rgba(145,162,158,.12), 0 30px 100px rgba(0,0,0,.45); }
+    .sidebar { display:none; }
+    main { padding:calc(20px + env(safe-area-inset-top)) 17px calc(92px + env(safe-area-inset-bottom)); }
+    .topbar { margin-bottom:28px; align-items:flex-end; }
+    .top-actions .ghost-btn { display:none; }
+    .primary-btn { width:44px; padding:0; }
+    .primary-btn span { display:none; }
+    .grid,.lower { grid-template-columns:1fr; }
+    .balance { min-height:205px; }
+    .chart-card,.transactions,.spending,.accounts { padding:18px; }
+    .mobile-nav { position:fixed; display:flex; z-index:5; width:min(calc(100% - 24px), 406px); left:50%; transform:translateX(-50%); bottom:calc(12px + env(safe-area-inset-bottom)); height:62px; justify-content:space-around; align-items:center; border:1px solid var(--line); border-radius:18px; background:rgba(17,25,30,.94); backdrop-filter:blur(14px); box-shadow:var(--shadow); }
+    .mobile-nav button { min-width:52px; min-height:46px; display:grid; place-items:center; color:var(--muted); border-radius:11px; background:transparent; }
+    .mobile-nav button.active { color:var(--mint); background:rgba(184,243,107,.1); }
+    .toast { position:fixed; right:22px; bottom:22px; padding:13px 16px; border:1px solid #4a6145; border-radius:12px; color:var(--text); background:#17251e; box-shadow:var(--shadow); transform:translateY(20px); opacity:0; pointer-events:none; transition:.25s ease; font-size:12px; } .toast.show { transform:none; opacity:1; }
+    @media (max-width: 980px) { .app { grid-template-columns:72px minmax(0,1fr); } .sidebar { padding:22px 10px; align-items:center; } .brand { padding:0; } .brand > span, .nav-label, .nav-item span, .nav-item small, .support-card, .user > span { display:none; } .nav { width:100%; } .nav-item { justify-content:center; padding:0; } .user { padding:0; } main { padding-inline:25px; } }
+    @media (min-width: 721px) { body { padding:32px 0; align-items:flex-start; } .app { border-radius:32px; overflow:hidden; min-height:844px; } }
+    @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important; scroll-behavior:auto!important; } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" aria-label="Điều hướng chính">
+      <div class="brand"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 16.5 10 11l3.5 3.5L19 8"/><path d="M15 8h4v4"/></svg></div><span>Lumen</span></div>
+      <nav class="nav"><div class="nav-label">Workspace</div><button class="nav-item active" aria-current="page" data-message="Đang ở Tổng quan"><svg><use href="#i-grid"/></svg><span>Tổng quan</span></button><button class="nav-item" data-message="Mở giao dịch"><svg><use href="#i-arrow"/></svg><span>Giao dịch</span><small>12</small></button><button class="nav-item" data-message="Mở ngân sách"><svg><use href="#i-target"/></svg><span>Ngân sách</span></button><button class="nav-item" data-message="Mở báo cáo"><svg><use href="#i-chart"/></svg><span>Báo cáo</span></button></nav>
+      <nav class="nav"><div class="nav-label">Manage</div><button class="nav-item" data-message="Mở tài khoản"><svg><use href="#i-wallet"/></svg><span>Tài khoản</span></button><button class="nav-item" data-message="Mở cài đặt"><svg><use href="#i-settings"/></svg><span>Cài đặt</span></button></nav>
+      <div class="sidebar-spacer"></div><div class="support-card"><p>Cần một chút trợ giúp với kế hoạch tháng này?</p><a href="#" data-message="Trung tâm hỗ trợ">Mở trung tâm hỗ trợ →</a></div><div class="user"><div class="avatar">AL</div><span>Alex Le</span><svg><use href="#i-more"/></svg></div>
+    </aside>
+    <main>
+      <header class="topbar"><div><p class="eyebrow">Thứ Hai, 24 tháng 8, 2026</p><h1>Chào Alex, <span style="color:var(--mint)">bạn khỏe chứ?</span></h1></div><div class="top-actions"><button class="icon-btn" aria-label="Thông báo" data-message="Bạn có 3 thông báo mới"><svg><use href="#i-bell"/></svg><i class="notification-dot"></i></button><button class="ghost-btn" aria-label="Chuyển tháng" data-message="Đã chọn tháng 8/2026"><svg><use href="#i-calendar"/></svg></button><button class="primary-btn" data-message="Mở form thêm giao dịch"><svg><use href="#i-plus"/></svg><span>Thêm giao dịch</span></button></div></header>
+      <section class="grid" aria-label="Tóm tắt tài chính">
+        <article class="card balance"><div class="balance-head"><div><p class="eyebrow">Tổng số dư</p><div class="balance-value">₫84.290.000</div><span class="trend"><svg style="width:14px;height:14px"><use href="#i-trend"/></svg> +12,8% tháng này</span></div><button class="icon-btn" aria-label="Ẩn số dư" data-message="Đã ẩn số dư"><svg><use href="#i-eye"/></svg></button></div><div class="balance-foot" style="position:absolute;bottom:24px">So với tháng trước <strong>+₫9.540.000</strong></div></article>
+        <article class="card accounts"><div class="section-head"><div><p class="eyebrow">Tài khoản của bạn</p><h2>3 nguồn tiền</h2></div><a class="link" href="#" data-message="Mở tất cả tài khoản">Xem tất cả</a></div><div class="account-row"><div class="account-icon mint"><svg><use href="#i-wallet"/></svg></div><div class="account-name"><strong>Tài khoản thanh toán</strong><span>Vietcombank •••• 9210</span></div><span class="amount">₫36.4M</span></div><div class="account-row"><div class="account-icon"><svg><use href="#i-card"/></svg></div><div class="account-name"><strong>Thẻ tín dụng</strong><span>Visa •••• 1488</span></div><span class="amount">-₫4.2M</span></div><div class="account-row"><div class="account-icon coral"><svg><use href="#i-pig"/></svg></div><div class="account-name"><strong>Tiết kiệm mục tiêu</strong><span>Quỹ du lịch Nhật Bản</span></div><span class="amount">₫52.1M</span></div></article>
+      </section>
+      <section class="card chart-card"><div class="section-head"><div><p class="eyebrow">Dòng tiền</p><h2>Thu nhập & chi tiêu</h2></div><div class="chart-tools" role="group" aria-label="Khoảng thời gian"><button class="period" data-period="Tuần">7D</button><button class="period active" data-period="Tháng">1M</button><button class="period" data-period="Năm">1Y</button></div></div><div class="chart-wrap"><div class="chart-grid"><span></span><span></span><span></span><span></span></div><svg class="chart" viewBox="0 0 800 200" preserveAspectRatio="none" aria-label="Biểu đồ dòng tiền tháng 8"><defs><linearGradient id="fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#b8f36b" stop-opacity=".22"/><stop offset="1" stop-color="#b8f36b" stop-opacity="0"/></linearGradient></defs><path d="M0 137 C43 134,50 105,89 113 S133 154,176 131 S221 74,265 92 S310 110,355 84 S403 37,442 66 S485 113,530 83 S574 92,619 50 S663 47,707 60 S753 27,800 38 L800 200 L0 200Z" fill="url(#fill)"/><path d="M0 137 C43 134,50 105,89 113 S133 154,176 131 S221 74,265 92 S310 110,355 84 S403 37,442 66 S485 113,530 83 S574 92,619 50 S663 47,707 60 S753 27,800 38" fill="none" stroke="#b8f36b" stroke-width="3" vector-effect="non-scaling-stroke"/><path d="M0 163 C44 158,49 145,89 152 S132 175,176 159 S221 128,265 139 S310 144,355 128 S402 104,442 121 S486 158,530 137 S574 152,619 112 S663 108,707 118 S754 93,800 102" fill="none" stroke="#86b7ff" stroke-width="2" stroke-dasharray="6 7" vector-effect="non-scaling-stroke"/></svg><div class="chart-labels"><span>01 Aug</span><span>08 Aug</span><span>15 Aug</span><span>22 Aug</span><span>31 Aug</span></div></div><div style="display:flex;gap:20px;color:var(--muted);font-size:11px"><span><i class="dot" style="display:inline-block;margin-right:7px"></i>Thu nhập <strong style="color:var(--text);font-family:'DM Mono'">₫28.4M</strong></span><span><i class="dot blue" style="display:inline-block;margin-right:7px"></i>Chi tiêu <strong style="color:var(--text);font-family:'DM Mono'">₫11.2M</strong></span></div></section>
+      <section class="lower"><article class="card transactions"><div class="section-head"><div><p class="eyebrow">Hoạt động gần đây</p><h2>Giao dịch mới nhất</h2></div><button class="filter" data-message="Bộ lọc đang mở"><svg style="width:14px;height:14px"><use href="#i-filter"/></svg> Lọc</button></div><div class="transaction"><div class="tx-icon coral"><svg><use href="#i-bag"/></svg></div><div class="tx-info"><strong>Circle K</strong><span>Ăn uống · Hôm nay, 08:42</span></div><div class="tx-amount">-₫86.000<small>Thẻ tín dụng</small></div></div><div class="transaction"><div class="tx-icon blue"><svg><use href="#i-repeat"/></svg></div><div class="tx-info"><strong>Nhận lương tháng 8</strong><span>Thu nhập · Hôm qua, 09:00</span></div><div class="tx-amount" style="color:var(--mint)">+₫28.400.000<small>Vietcombank</small></div></div><div class="transaction"><div class="tx-icon yellow"><svg><use href="#i-home"/></svg></div><div class="tx-info"><strong>Tiền thuê căn hộ</strong><span>Nhà cửa · 22 tháng 8</span></div><div class="tx-amount">-₫8.500.000<small>Vietcombank</small></div></div></article><article class="card spending"><div class="section-head"><div><p class="eyebrow">Tháng 8, 2026</p><h2>Chi tiêu theo nhóm</h2></div><button class="icon-btn" aria-label="Xem báo cáo" data-message="Mở báo cáo chi tiêu"><svg><use href="#i-arrow-up"/></svg></button></div><div class="donut-wrap"><div class="donut"><div class="donut-copy"><strong>₫11.2M</strong><span>đã chi</span></div></div></div><div class="legend"><div class="legend-item"><i class="dot"></i>Ăn uống<strong>34%</strong></div><div class="legend-item"><i class="dot blue"></i>Nhà cửa<strong>24%</strong></div><div class="legend-item"><i class="dot coral"></i>Mua sắm<strong>20%</strong></div><div class="legend-item"><i class="dot yellow"></i>Khác<strong>22%</strong></div></div></article></section>
+    </main>
+  </div>
+  <nav class="mobile-nav" aria-label="Điều hướng mobile"><button class="active" aria-label="Tổng quan"><svg><use href="#i-grid"/></svg></button><button aria-label="Giao dịch"><svg><use href="#i-arrow"/></svg></button><button aria-label="Thêm giao dịch" data-message="Mở form thêm giao dịch"><svg><use href="#i-plus"/></svg></button><button aria-label="Báo cáo"><svg><use href="#i-chart"/></svg></button><button aria-label="Tài khoản"><svg><use href="#i-wallet"/></svg></button></nav>
+  <div class="toast" role="status" aria-live="polite"></div>
+  <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M6 18 18 6M10 6h8v8"/></symbol><symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M22 12h-3"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M7 15l3-4 3 2 5-7"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7.5h15a1 1 0 0 1 1 1V19H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14v3.5"/><path d="M16 13h4"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="m4.9 4.9 2.1 2.1m10-2.1-2.1 2.1m4.2 7h-3m-8.2 0h-3m2.1 5.1 2.1-2.1m7.9 2.1-2.1-2.1"/></symbol><symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-trend" viewBox="0 0 24 24"><path d="m4 15 5-5 4 3 7-8M15 5h5v5"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.5"/></symbol><symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/></symbol><symbol id="i-pig" viewBox="0 0 24 24"><path d="M5 11c0-3 3-5 7-5s7 2 7 5v5h-3l-2 3h-2l1-3H9l-2 3H5l1-4c-1-1-1-2-1-4Z"/><path d="M19 11h3M9 9h.1"/></symbol><symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol><symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l1 12H4L5 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/></symbol><symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9Z"/><path d="M9 21v-6h6v6"/></symbol><symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol></svg>
+  <script>
+    const toast = document.querySelector('.toast'); let timer;
+    function show(message) { toast.textContent = message; toast.classList.add('show'); clearTimeout(timer); timer = setTimeout(() => toast.classList.remove('show'), 2200); }
+    document.querySelectorAll('[data-message]').forEach(el => el.addEventListener('click', e => { e.preventDefault(); show(el.dataset.message); }));
+    document.querySelectorAll('.period').forEach(el => el.addEventListener('click', () => { document.querySelectorAll('.period').forEach(x => x.classList.remove('active')); el.classList.add('active'); show(`Đã chuyển sang ${el.dataset.period}`); }));
+    document.querySelectorAll('.nav-item').forEach(el => el.addEventListener('click', () => { document.querySelectorAll('.nav-item').forEach(x => x.classList.remove('active')); el.classList.add('active'); }));
+  </script>
+</body>
+</html>
