@@ -23,7 +23,7 @@ In the output, you'll find options to open the app in a
 - [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
 - [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
 
 ## Tech stack
 
@@ -34,7 +34,7 @@ This app is a local-first personal finance tracker built on top of the Expo temp
 - **[Drizzle ORM](https://orm.drizzle.team/) + [expo-sqlite](https://docs.expo.dev/versions/latest/sdk/sqlite/)** — typed local SQLite storage for accounts, categories, and transactions, with the schema pre-shaped for a future sync-by-code feature.
 - **[React Hook Form](https://react-hook-form.com/) + [Zod](https://zod.dev/)** — form state and schema validation on the Accounts and Transactions screens.
 - **[Zustand](https://zustand.docs.pmnd.rs/)** — lightweight state management, used for the app-lock store.
-- **[expo-local-authentication](https://docs.expo.dev/versions/latest/sdk/local-authentication/) + [expo-secure-store](https://docs.expo.dev/versions/latest/sdk/securestore/)** — biometric app lock, with the lock preference persisted in secure storage.
+- **[expo-local-authentication](https://docs.expo.dev/versions/latest/sdk/local-authentication/) + [expo-secure-store](https://docs.expo.dev/versions/latest/sdk/securestore/)** — biometric app lock. On native (iOS/Android) the lock preference is persisted in secure storage via `expo-secure-store`. `expo-secure-store` has no web implementation, so on web the same preference falls back to `localStorage` instead — that is **not** a secure storage boundary, just a way to keep the toggle working in a browser for development/testing.
 - **[React Native Skia](https://shopify.github.io/react-native-skia/) + [Victory Native](https://commerce.nearform.com/open-source/victory-native/)** — the pie chart on the Reports screen.
 
 ## Tabs
@@ -44,6 +44,8 @@ This app is a local-first personal finance tracker built on top of the Expo temp
 - **Accounts** — list existing accounts and add new ones (name + starting balance); backed by SQLite via Drizzle.
 - **Transactions** — pick an account and one of the seeded default categories, enter an amount and optional note, and record a transaction.
 - **Reports** — a pie chart (Skia/Victory Native) of spending totals per category, computed from recorded transactions.
+
+> **Web limitation:** the local SQLite database (`expo-sqlite`'s web/OPFS backend) has a reproducible internal timeout defect in this project's dev environment that no application-level code change can work around (see the Task 9 report for the full diagnosis). Because of that, the **Accounts**, **Transactions**, and **Reports** tabs render a "Not available on web" notice instead of working when running via `npx expo start --web`. They work as described above on iOS, Android, and in an Expo development build.
 
 ## Get a fresh project
 

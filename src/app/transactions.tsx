@@ -5,11 +5,11 @@ import { FlatList, Platform, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { z } from 'zod';
 
-import { WebDbUnsupportedNotice } from '@/components/web-db-unsupported-notice';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
+import { WebDbUnsupportedNotice } from '@/components/web-db-unsupported-notice';
 import { db } from '@/db/client';
 import { accounts, categories, transactions } from '@/db/schema';
 import { transactionFormSchema } from '@/lib/validation/transaction-schema';

@@ -3,8 +3,8 @@ import { Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PolarChart, Pie } from 'victory-native';
 
-import { WebDbUnsupportedNotice } from '@/components/web-db-unsupported-notice';
 import { Text } from '@/components/ui/text';
+import { WebDbUnsupportedNotice } from '@/components/web-db-unsupported-notice';
 import { db } from '@/db/client';
 import { categories, transactions } from '@/db/schema';
 

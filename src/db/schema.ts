@@ -1,5 +1,9 @@
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import { randomUUID } from 'expo-crypto';
+
+function randomUUID() {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  return require('expo-crypto').randomUUID();
+}
 
 export const accounts = sqliteTable('accounts', {
   id: text('id').primaryKey().$defaultFn(() => randomUUID()),
