@@ -1,12 +1,11 @@
 import { PortalHost } from '@rn-primitives/portal';
 import { asc } from 'drizzle-orm';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
-import { ThemeProvider } from 'expo-router';
+import { Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { ActivityIndicator, AppState, Platform, useColorScheme } from 'react-native';
 
-import AppTabs from '@/components/app-tabs';
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { LockScreen } from '@/components/lock-screen';
 import { Text } from '@/components/ui/text';
@@ -14,9 +13,9 @@ import { ThemedView } from '@/components/themed-view';
 import { db } from '@/db/client';
 import { accounts } from '@/db/schema';
 import { useDbMigrations } from '@/db/use-migrations';
-import Onboarding from '@/app/onboarding';
 import { NAV_THEME } from '@/lib/theme';
 import { useLockStore } from '@/stores/lock-store';
+import Onboarding from '@/components/onboarding';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -24,6 +23,15 @@ type NativeAccountGateProps = {
   isLockEnabled: boolean;
   isUnlocked: boolean;
 };
+
+function AppStack() {
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="transaction-form" options={{ headerShown: false }} />
+    </Stack>
+  );
+}
 
 function NativeAccountGate({ isLockEnabled, isUnlocked }: NativeAccountGateProps) {
   const { data, error, updatedAt } = useLiveQuery(
@@ -56,7 +64,7 @@ function NativeAccountGate({ isLockEnabled, isUnlocked }: NativeAccountGateProps
 
   if (data.length === 0) return <Onboarding />;
 
-  return isLockEnabled && !isUnlocked ? <LockScreen /> : <AppTabs />;
+  return isLockEnabled && !isUnlocked ? <LockScreen /> : <AppStack />;
 }
 
 export default function TabLayout() {
@@ -115,7 +123,7 @@ export default function TabLayout() {
     return (
       <ThemeProvider value={colorScheme === 'dark' ? NAV_THEME.dark : NAV_THEME.light}>
         <AnimatedSplashOverlay />
-        <AppTabs />
+        <AppStack />
         <PortalHost />
       </ThemeProvider>
     );
