@@ -36,7 +36,20 @@ if (Platform.OS === 'web') {
   sqliteDbImpl = new Proxy({} as SqliteDb, { get: unsupported });
   dbImpl = new Proxy({} as Db, { get: unsupported });
 } else {
-  sqliteDbImpl = openDatabaseSync('savi.db');
+  // `enableChangeListener` is required for drizzle-orm's `useLiveQuery` to
+  // work at all — it relies entirely on expo-sqlite's
+  // `addDatabaseChangeListener`, which only fires when the database was
+  // opened with this flag (default `false`). Without it, every screen's
+  // `useLiveQuery` renders once with the initial data and then never updates
+  // again after an insert.
+  sqliteDbImpl = openDatabaseSync('savi.db', { enableChangeListener: true });
+  // SQLite ignores `FOREIGN KEY` constraints unless `PRAGMA foreign_keys = ON`
+  // is issued per connection, so without this the accounts/categories FKs on
+  // `transactions` are decorative. WAL mode is the standard recommendation
+  // for better read/write concurrency (relevant here since useLiveQuery reads
+  // can run while a write is in flight).
+  sqliteDbImpl.execSync('PRAGMA foreign_keys = ON;');
+  sqliteDbImpl.execSync('PRAGMA journal_mode = WAL;');
   dbImpl = drizzle(sqliteDbImpl);
 }
 

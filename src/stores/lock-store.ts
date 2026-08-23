@@ -40,8 +40,15 @@ export const useLockStore = create<LockState>((set) => ({
   isLockEnabled: false,
   isUnlocked: false,
   hydrate: async () => {
-    const stored = await getStoredLockEnabled();
-    set({ isLockEnabled: stored === 'true', isHydrated: true });
+    try {
+      const stored = await getStoredLockEnabled();
+      set({ isLockEnabled: stored === 'true', isHydrated: true });
+    } catch {
+      // If SecureStore/localStorage itself fails, default to unlocked
+      // (isLockEnabled: false) rather than leaving `_layout.tsx`'s
+      // `!isHydrated` guard stuck on a blank screen forever.
+      set({ isLockEnabled: false, isHydrated: true });
+    }
   },
   setLockEnabled: async (enabled: boolean) => {
     await setStoredLockEnabled(String(enabled));

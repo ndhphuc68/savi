@@ -17,7 +17,11 @@ export const accounts = sqliteTable('accounts', {
 
 export const categories = sqliteTable('categories', {
   id: text('id').primaryKey().$defaultFn(() => randomUUID()),
-  name: text('name').notNull(),
+  // Unique so the default-category seed in `use-migrations.ts` can safely use
+  // `.onConflictDoNothing()` instead of relying on a non-atomic
+  // check-then-insert (which can double-insert under React Strict
+  // Mode/Fast Refresh's double effect invocation).
+  name: text('name').notNull().unique(),
   icon: text('icon').notNull(),
   type: text('type', { enum: ['income', 'expense'] }).notNull(),
 });

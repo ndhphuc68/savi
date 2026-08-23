@@ -28,11 +28,11 @@ function useDbMigrationsNative(): MigrationState {
 
   useEffect(() => {
     if (!migrationResult.success) return;
+    // `categories.name` has a unique constraint (see schema.ts), so this is
+    // safe to run every time the effect fires (React Strict Mode/Fast Refresh
+    // double-invoke it) instead of relying on a non-atomic check-then-insert.
     (async () => {
-      const existing = await db.select().from(categories).limit(1);
-      if (existing.length === 0) {
-        await db.insert(categories).values(DEFAULT_CATEGORIES);
-      }
+      await db.insert(categories).values(DEFAULT_CATEGORIES).onConflictDoNothing();
     })();
   }, [migrationResult.success]);
 

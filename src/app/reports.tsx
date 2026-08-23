@@ -13,6 +13,9 @@ function ReportsScreenNative() {
   const { data: transactionRows } = useLiveQuery(db.select().from(transactions));
 
   const totalsByCategory = categoryRows
+    // Only expense categories count as "spending" — an income category like
+    // Salary would otherwise show up as a dominant slice of the pie chart.
+    .filter((category) => category.type === 'expense')
     .map((category) => {
       const total = transactionRows
         .filter((transaction) => transaction.categoryId === category.id)
