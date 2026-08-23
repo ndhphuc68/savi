@@ -27,6 +27,7 @@ export function LockScreen() {
   }, [unlock]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- intentionally auto-triggers the biometric prompt on mount
     authenticate();
   }, [authenticate]);
 
