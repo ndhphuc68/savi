@@ -2,6 +2,7 @@ import { View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
+import { addUtcMonths, getUtcMonthStart } from '@/lib/date/utc';
 
 type MonthPickerProps = {
   value: Date;
@@ -11,16 +12,17 @@ type MonthPickerProps = {
 
 const monthFormatter = new Intl.DateTimeFormat('vi-VN', {
   month: 'long',
+  timeZone: 'UTC',
   year: 'numeric',
 });
 
 function getMonthStart(date: Date) {
-  return new Date(date.getFullYear(), date.getMonth(), 1);
+  return getUtcMonthStart(date);
 }
 
 export function MonthPicker({ value, onChange, disabled = false }: MonthPickerProps) {
   const changeMonth = (offset: number) => {
-    onChange(new Date(value.getFullYear(), value.getMonth() + offset, 1));
+    onChange(addUtcMonths(value, offset));
   };
 
   const label = monthFormatter.format(value);

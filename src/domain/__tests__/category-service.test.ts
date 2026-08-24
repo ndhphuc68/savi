@@ -5,6 +5,7 @@ import {
   createCategory,
   deleteUnusedCategory,
   listActiveCategories,
+  updateCategory,
 } from '@/domain/category-service';
 
 type SqliteValue = string | number | null | boolean;
@@ -137,8 +138,12 @@ function seedTransaction(fixture: CategoryFixture, categoryId: string) {
 
 function categoryRow(fixture: CategoryFixture, id: string) {
   return fixture.database
-    .prepare('SELECT id, is_system AS isSystem, archived_at AS archivedAt FROM categories WHERE id = ?')
-    .get(id) as { id: string; isSystem: number; archivedAt: number | null } | undefined;
+    .prepare(
+      'SELECT id, name, icon, type, is_system AS isSystem, archived_at AS archivedAt FROM categories WHERE id = ?'
+    )
+    .get(id) as
+    | { id: string; name: string; icon: string; type: string; isSystem: number; archivedAt: number | null }
+    | undefined;
 }
 
 describe('category service', () => {
@@ -204,6 +209,43 @@ describe('category service', () => {
     await deleteUnusedCategory(categoryId);
 
     expect(categoryRow(fixture, categoryId)).toBeUndefined();
+  });
+
+  it('updates unused user category metadata', async () => {
+    const categoryId = seedCategory(fixture, { name: 'Coffee' });
+
+    const category = await updateCategory(categoryId, {
+      name: 'Cafe',
+      icon: 'cup.and.saucer',
+      type: 'expense',
+    });
+
+    expect(category).toMatchObject({
+      id: categoryId,
+      name: 'Cafe',
+      icon: 'cup.and.saucer',
+      type: 'expense',
+      isSystem: false,
+      archivedAt: null,
+    });
+    expect(categoryRow(fixture, categoryId)).toMatchObject({
+      name: 'Cafe',
+      icon: 'cup.and.saucer',
+      type: 'expense',
+    });
+  });
+
+  it('rejects updates to system or used categories', async () => {
+    const systemId = seedCategory(fixture, { id: 'system-category', isSystem: true });
+    const usedId = seedCategory(fixture, { id: 'used-category', name: 'Coffee' });
+    seedTransaction(fixture, usedId);
+
+    await expect(
+      updateCategory(systemId, { name: 'Bills', icon: 'receipt', type: 'expense' })
+    ).rejects.toMatchObject({ code: 'SYSTEM_CATEGORY' });
+    await expect(
+      updateCategory(usedId, { name: 'Meals', icon: 'fork.knife', type: 'expense' })
+    ).rejects.toMatchObject({ code: 'CATEGORY_IN_USE' });
   });
 
   it('archives a used user category and keeps it available to its historical transaction', async () => {

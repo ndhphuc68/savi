@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
+import { createUtcDate } from '@/lib/date/utc';
 import { formatVnd } from '@/lib/format/currency';
 import { accountFormSchema } from '@/lib/validation/account-schema';
 import { transactionFormSchema } from '@/lib/validation/transaction-schema';
@@ -9,7 +10,7 @@ const validTransaction = {
   categoryId: 'category-1',
   type: 'expense' as const,
   amount: '1000000',
-  date: new Date('2026-08-24T00:00:00.000Z'),
+  date: createUtcDate(2026, 8, 24),
   note: '  Groceries  ',
 };
 
@@ -42,9 +43,7 @@ describe('finance schemas', () => {
   });
 
   it('rejects a transaction with an unsupported type', () => {
-    expect(() =>
-      transactionFormSchema.parse({ ...validTransaction, type: 'transfer' })
-    ).toThrow();
+    expect(() => transactionFormSchema.parse({ ...validTransaction, type: 'transfer' })).toThrow();
   });
 
   it('allows a zero opening balance but rejects invalid non-zero balances', () => {

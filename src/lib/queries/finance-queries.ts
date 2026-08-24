@@ -1,5 +1,6 @@
 import type { TransactionType } from '@/domain/balance';
 import { sqliteDb } from '@/db/client';
+import { getUtcMonthBounds } from '@/lib/date/utc';
 
 export type Account = {
   id: string;
@@ -77,11 +78,7 @@ type TransactionFilters = {
 };
 
 function getMonthBounds(month: Date) {
-  if (!Number.isFinite(month.getTime())) throw new RangeError('Month must be a valid date.');
-
-  const start = new Date(month.getFullYear(), month.getMonth(), 1);
-  const nextMonth = new Date(month.getFullYear(), month.getMonth() + 1, 1);
-  return { start: start.getTime(), nextMonth: nextMonth.getTime() };
+  return getUtcMonthBounds(month);
 }
 
 function rowToAccount(row: AccountRow): Account {
@@ -158,6 +155,34 @@ export async function listTransactionCategories(): Promise<TransactionCategory[]
     WHERE archived_at IS NULL
     ORDER BY name ASC, id ASC`
   );
+}
+
+export async function listRecentTransactions(accountId: string, limit = 5): Promise<TransactionListItem[]> {
+  const rows = sqliteDb.getAllSync<TransactionListRow>(
+    `SELECT
+      transactions.id,
+      transactions.account_id AS accountId,
+      accounts.name AS accountName,
+      accounts.currency AS accountCurrency,
+      transactions.category_id AS categoryId,
+      categories.name AS categoryName,
+      categories.icon AS categoryIcon,
+      transactions.type,
+      transactions.amount,
+      transactions.note,
+      transactions.date,
+      transactions.created_at AS createdAt,
+      transactions.updated_at AS updatedAt
+    FROM transactions
+    INNER JOIN accounts ON accounts.id = transactions.account_id
+    INNER JOIN categories ON categories.id = transactions.category_id
+    WHERE transactions.account_id = ?
+    ORDER BY transactions.date DESC, transactions.created_at DESC, transactions.id DESC
+    LIMIT ?`,
+    [accountId, limit]
+  );
+
+  return rows.map(rowToTransactionListItem);
 }
 
 export async function listTransactions(filters: TransactionFilters): Promise<TransactionListItem[]> {

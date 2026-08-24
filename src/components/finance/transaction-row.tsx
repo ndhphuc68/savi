@@ -1,6 +1,6 @@
+import { SymbolView } from 'expo-symbols';
 import { type ComponentProps, memo, useCallback } from 'react';
 import { View } from 'react-native';
-import { SymbolView } from 'expo-symbols';
 
 import { AmountText } from '@/components/finance/amount-text';
 import { Button } from '@/components/ui/button';
@@ -25,6 +25,7 @@ type SymbolName = ComponentProps<typeof SymbolView>['name'];
 const dateFormatter = new Intl.DateTimeFormat('vi-VN', {
   day: 'numeric',
   month: 'short',
+  timeZone: 'UTC',
 });
 
 const categorySymbols: Record<string, SymbolName> = {

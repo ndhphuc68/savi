@@ -2,6 +2,7 @@ import { describe, expect, it, jest } from '@jest/globals';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
 import { TransactionRow } from '@/components/finance/transaction-row';
+import { createUtcDate } from '@/lib/date/utc';
 
 jest.mock('@rn-primitives/slot', () => ({ Slot: 'Slot' }));
 jest.mock('expo-symbols', () => ({ SymbolView: 'SymbolView' }));
@@ -21,9 +22,9 @@ describe('TransactionRow', () => {
         <TransactionRow
           accountName="Tiền mặt"
           categoryIcon="utensils"
-          categoryName="Ăn uống"
-          date={new Date(2026, 7, 18)}
-          displayNote="Ăn uống"
+          categoryName="Đồ uống"
+          date={createUtcDate(2026, 8, 18)}
+          displayNote="Đồ uống"
           id="transaction-1"
           onDelete={onDelete}
           onPress={onPress}
@@ -33,8 +34,8 @@ describe('TransactionRow', () => {
       );
     });
     await act(async () => {
-      findByAccessibilityLabel(renderer, 'Sửa giao dịch Ăn uống').props.onPress();
-      findByAccessibilityLabel(renderer, 'Xóa giao dịch Ăn uống').props.onPress();
+      findByAccessibilityLabel(renderer, 'Sửa giao dịch Đồ uống').props.onPress();
+      findByAccessibilityLabel(renderer, 'Xóa giao dịch Đồ uống').props.onPress();
     });
 
     expect(onPress).toHaveBeenCalledWith('transaction-1');

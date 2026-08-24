@@ -1,22 +1,13 @@
 import { z } from 'zod';
 
+import { formatUtcDateInput, parseUtcDateInput } from '@/lib/date/utc';
+
 export function formatTransactionDate(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+  return formatUtcDateInput(date);
 }
 
 export function parseTransactionDate(value: string): Date | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!match) return null;
-
-  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-  return date.getFullYear() === Number(match[1]) &&
-    date.getMonth() === Number(match[2]) - 1 &&
-    date.getDate() === Number(match[3])
-    ? date
-    : null;
+  return parseUtcDateInput(value);
 }
 
 const transactionDateSchema = z.union([z.date(), z.string()]).transform((value, context) => {

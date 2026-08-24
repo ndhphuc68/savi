@@ -3,6 +3,7 @@ import type { ComponentProps } from 'react';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
 import { TransactionForm } from '@/components/finance/transaction-form';
+import { createUtcDate, formatUtcDateInput } from '@/lib/date/utc';
 
 jest.mock('@rn-primitives/slot', () => ({ Slot: 'Slot' }));
 
@@ -19,9 +20,7 @@ function createAsyncSubmitHandler() {
 }
 
 const today = new Date();
-const todayInput = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(
-  today.getDate()
-).padStart(2, '0')}`;
+const todayInput = formatUtcDateInput(today);
 
 const categories = [
   { id: 'food', name: 'Food', icon: 'utensils', type: 'expense' as const, archivedAt: null },
@@ -137,7 +136,7 @@ describe('TransactionForm', () => {
         accountId: 'account-1',
         amount: 25_000,
         categoryId: 'food',
-        date: new Date(2026, 7, 24),
+        date: createUtcDate(2026, 8, 24),
         note: 'Lunch',
         type: 'expense',
       })

@@ -14,6 +14,7 @@ import { ThemedText } from './themed-text';
 import { ThemedView } from './themed-view';
 
 import { Colors, MaxContentWidth, Spacing } from '@/constants/theme';
+import { t } from '@/lib/i18n/translations';
 
 export default function AppTabs() {
   return (
@@ -22,19 +23,16 @@ export default function AppTabs() {
       <TabList asChild>
         <CustomTabList>
           <TabTrigger name="home" href="/" asChild>
-            <TabButton>Home</TabButton>
-          </TabTrigger>
-          <TabTrigger name="explore" href="/explore" asChild>
-            <TabButton>Explore</TabButton>
+            <TabButton>{t('overview')}</TabButton>
           </TabTrigger>
           <TabTrigger name="accounts" href="/accounts" asChild>
-            <TabButton>Accounts</TabButton>
+            <TabButton>{t('accounts')}</TabButton>
           </TabTrigger>
           <TabTrigger name="transactions" href="/transactions" asChild>
-            <TabButton>Transactions</TabButton>
+            <TabButton>{t('transactions')}</TabButton>
           </TabTrigger>
           <TabTrigger name="reports" href="/reports" asChild>
-            <TabButton>Reports</TabButton>
+            <TabButton>{t('reports')}</TabButton>
           </TabTrigger>
         </CustomTabList>
       </TabList>
@@ -64,7 +62,7 @@ export function CustomTabList(props: TabListProps) {
     <View {...props} style={styles.tabListContainer}>
       <ThemedView type="backgroundElement" style={styles.innerContainer}>
         <ThemedText type="smallBold" style={styles.brandText}>
-          Expo Starter
+          {t('appName')}
         </ThemedText>
 
         {props.children}

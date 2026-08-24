@@ -113,6 +113,47 @@ export async function archiveCategory(id: string): Promise<void> {
   });
 }
 
+export async function updateCategory(
+  id: string,
+  input: { name: string; icon: string; type: TransactionType }
+): Promise<Category> {
+  validateCategoryInput(input);
+
+  let updated: Category | null = null;
+  try {
+    sqliteDb.withTransactionSync(() => {
+      const category = requireUserCategory(id);
+      if (category.archivedAt !== null) throw new DomainError('CATEGORY_ARCHIVED');
+      const transaction = sqliteDb.getFirstSync<{ id: string }>(
+        'SELECT id FROM transactions WHERE category_id = ? LIMIT 1',
+        [id]
+      );
+      if (transaction) throw new DomainError('CATEGORY_IN_USE');
+
+      sqliteDb.runSync('UPDATE categories SET name = ?, icon = ?, type = ? WHERE id = ?', [
+        input.name.trim(),
+        input.icon.trim(),
+        input.type,
+        id,
+      ]);
+      updated = {
+        ...category,
+        name: input.name.trim(),
+        icon: input.icon.trim(),
+        type: input.type,
+      };
+    });
+  } catch (error) {
+    if (isDuplicateCategoryNameError(error)) {
+      throw new DomainError('CATEGORY_NAME_TAKEN');
+    }
+    throw error;
+  }
+
+  if (!updated) throw new DomainError('CATEGORY_NOT_FOUND');
+  return updated;
+}
+
 export async function deleteUnusedCategory(id: string): Promise<void> {
   sqliteDb.withTransactionSync(() => {
     requireUserCategory(id);

@@ -3,9 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import {
   getMonthSummary,
   getPrimaryAccount,
+  listRecentTransactions,
   listTransactionCategories,
   listTransactions,
 } from '@/lib/queries/finance-queries';
+import { createUtcDate } from '@/lib/date/utc';
 
 type SqliteValue = string | number | null | boolean;
 
@@ -96,7 +98,7 @@ function seedAccount(
   {
     id = 'account-1',
     name = 'Main account',
-    createdAt = new Date('2026-08-01T00:00:00.000Z'),
+    createdAt = createUtcDate(2026, 8, 1),
   }: { id?: string; name?: string; createdAt?: Date } = {}
 ) {
   database
@@ -168,7 +170,7 @@ function calendarDate(
   second = 0,
   millisecond = 0
 ) {
-  return new Date(year, month - 1, day, hour, minute, second, millisecond);
+  return createUtcDate(year, month, day, hour, minute, second, millisecond);
 }
 
 describe('finance queries', () => {
@@ -199,12 +201,12 @@ describe('finance queries', () => {
     seedAccount(fixture.database, {
       id: 'account-later',
       name: 'Later account',
-      createdAt: new Date('2026-08-02T00:00:00.000Z'),
+      createdAt: createUtcDate(2026, 8, 2),
     });
     seedAccount(fixture.database, {
       id: 'account-primary',
       name: 'Primary account',
-      createdAt: new Date('2026-08-01T00:00:00.000Z'),
+      createdAt: createUtcDate(2026, 8, 1),
     });
 
     await expect(getPrimaryAccount()).resolves.toMatchObject({
@@ -386,6 +388,37 @@ describe('finance queries', () => {
     await expect(listTransactionCategories()).resolves.toEqual([
       { id: 'category-food', name: 'Food', icon: 'utensils', type: 'expense' },
       { id: 'category-transport', name: 'Transport', icon: 'car', type: 'expense' },
+    ]);
+  });
+
+  it('lists recent transactions newest-first with a limit for the overview dashboard', async () => {
+    const accountId = seedAccount(fixture.database);
+    const categoryId = seedCategory(fixture.database);
+    seedTransaction(fixture.database, {
+      id: 'oldest',
+      accountId,
+      categoryId,
+      amount: 10,
+      date: calendarDate(2026, 8, 1),
+    });
+    seedTransaction(fixture.database, {
+      id: 'middle',
+      accountId,
+      categoryId,
+      amount: 20,
+      date: calendarDate(2026, 8, 2),
+    });
+    seedTransaction(fixture.database, {
+      id: 'newest',
+      accountId,
+      categoryId,
+      amount: 30,
+      date: calendarDate(2026, 8, 3),
+    });
+
+    await expect(listRecentTransactions(accountId, 2)).resolves.toEqual([
+      expect.objectContaining({ id: 'newest' }),
+      expect.objectContaining({ id: 'middle' }),
     ]);
   });
 });

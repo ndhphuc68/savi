@@ -2,6 +2,7 @@ import { describe, expect, it, jest } from '@jest/globals';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
 import { MonthPicker } from '@/components/finance/month-picker';
+import { createUtcDate } from '@/lib/date/utc';
 
 jest.mock('@rn-primitives/slot', () => ({ Slot: 'Slot' }));
 
@@ -15,14 +16,14 @@ describe('MonthPicker', () => {
     let renderer!: ReactTestRenderer;
 
     await act(async () => {
-      renderer = create(<MonthPicker value={new Date(2026, 7, 18)} onChange={onChange} />);
+      renderer = create(<MonthPicker value={createUtcDate(2026, 8, 18)} onChange={onChange} />);
     });
     await act(async () => {
       findByAccessibilityLabel(renderer, 'Chọn tháng trước').props.onPress();
       findByAccessibilityLabel(renderer, 'Chọn tháng sau').props.onPress();
     });
 
-    expect(onChange).toHaveBeenNthCalledWith(1, new Date(2026, 6, 1));
-    expect(onChange).toHaveBeenNthCalledWith(2, new Date(2026, 8, 1));
+    expect(onChange).toHaveBeenNthCalledWith(1, createUtcDate(2026, 7, 1));
+    expect(onChange).toHaveBeenNthCalledWith(2, createUtcDate(2026, 9, 1));
   });
 });

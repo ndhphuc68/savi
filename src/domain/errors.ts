@@ -3,6 +3,7 @@ export const domainErrorMessages = {
   CATEGORY_NOT_FOUND: 'Category not found.',
   CATEGORY_ARCHIVED: 'This category is archived.',
   CATEGORY_NAME_TAKEN: 'A category with this name already exists.',
+  CATEGORY_IN_USE: 'This category is already used by transactions.',
   CATEGORY_TYPE_MISMATCH: 'Choose a category that matches the transaction type.',
   INVALID_AMOUNT: 'Enter an amount greater than zero.',
   INVALID_CATEGORY: 'Enter a category name and icon.',

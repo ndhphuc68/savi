@@ -2,12 +2,13 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
 import TransactionsScreen from '@/app/(tabs)/transactions';
+import { createUtcDate } from '@/lib/date/utc';
 
 const mockGetPrimaryAccount = jest.fn<() => Promise<{ id: string } | null>>();
 const mockListTransactionCategories = jest.fn<() => Promise<unknown[]>>();
 const mockListTransactions = jest.fn<(filters?: unknown) => Promise<unknown[]>>();
 const mockPush = jest.fn<(route: unknown) => void>();
-const mockUpdatedAt = new Date(2026, 7, 1);
+const mockUpdatedAt = createUtcDate(2026, 8, 1);
 const mockUseLiveQuery = jest.fn((_query?: unknown) => ({ data: [], error: undefined, updatedAt: mockUpdatedAt }));
 const mockDeleteTransaction = jest.fn<(id: unknown) => Promise<void>>();
 

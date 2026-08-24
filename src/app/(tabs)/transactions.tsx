@@ -20,6 +20,7 @@ import { WebDbUnsupportedNotice } from '@/components/web-db-unsupported-notice';
 import { db } from '@/db/client';
 import { accounts, categories, transactions } from '@/db/schema';
 import { deleteTransaction } from '@/domain/transaction-service';
+import { getCurrentUtcMonthStart } from '@/lib/date/utc';
 import {
   getPrimaryAccount,
   listTransactionCategories,
@@ -35,6 +36,7 @@ type TransactionSection = {
 const dayFormatter = new Intl.DateTimeFormat('vi-VN', {
   day: 'numeric',
   month: 'long',
+  timeZone: 'UTC',
   weekday: 'long',
 });
 
@@ -43,7 +45,7 @@ const dayFormatter = new Intl.DateTimeFormat('vi-VN', {
 const transactionFormRoute = '/transaction-form' as never;
 
 function getDateKey(date: Date) {
-  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+  return `${date.getUTCFullYear()}-${date.getUTCMonth()}-${date.getUTCDate()}`;
 }
 
 export function groupTransactionsByDate(rows: readonly TransactionListItem[]): TransactionSection[] {
@@ -64,7 +66,7 @@ export function groupTransactionsByDate(rows: readonly TransactionListItem[]): T
 
 function TransactionsScreenNative() {
   const router = useRouter();
-  const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+  const [month, setMonth] = useState(() => getCurrentUtcMonthStart());
   const [filters, setFilters] = useState<TransactionFilters>({});
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);

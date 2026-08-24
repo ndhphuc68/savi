@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Colors, Elevation, Radius, Spacing } from '@/constants/theme';
 import { sqliteDb } from '@/db/client';
+import { formatUtcDateInput, parseUtcDateInput } from '@/lib/date/utc';
 import { accountFormSchema } from '@/lib/validation/account-schema';
 
 const DEFAULT_ACCOUNT_NAME = 'Tài khoản chính';
@@ -27,25 +28,6 @@ type FormErrors = {
   date?: string;
   database?: string;
 };
-
-function formatDateInput(date: Date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
-function parseDateInput(value: string): Date | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!match) return null;
-
-  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-  return date.getFullYear() === Number(match[1]) &&
-    date.getMonth() === Number(match[2]) - 1 &&
-    date.getDate() === Number(match[3])
-    ? date
-    : null;
-}
 
 function createDefaultAccount(balance: number, openingBalanceDate: Date) {
   sqliteDb.withTransactionSync(() => {
@@ -74,7 +56,7 @@ export default function Onboarding() {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme === 'dark' ? 'dark' : 'light'];
   const [balance, setBalance] = useState('0');
-  const [openingDate, setOpeningDate] = useState(() => formatDateInput(new Date()));
+  const [openingDate, setOpeningDate] = useState(() => formatUtcDateInput(new Date()));
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -84,7 +66,7 @@ export default function Onboarding() {
       balance,
       currency: DEFAULT_CURRENCY,
     });
-    const parsedDate = parseDateInput(openingDate);
+    const parsedDate = parseUtcDateInput(openingDate);
     const nextErrors: FormErrors = {};
 
     if (!parsedAccount.success) {
@@ -103,8 +85,6 @@ export default function Onboarding() {
     try {
       createDefaultAccount(parsedAccount.data.balance, parsedDate);
     } catch {
-      // Do not surface raw SQLite errors: the entered values stay in state so
-      // the user can safely retry without re-entering the form.
       setErrors({ database: DATABASE_ERROR });
     } finally {
       setIsSubmitting(false);
